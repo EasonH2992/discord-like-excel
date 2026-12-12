@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Discord → Excel 偽裝外觀",
+  "version": "0.1.0",
+  "description": "把 Discord 網頁版換成 Excel 試算表的樣子。Alt+Shift+X 切換外觀，連按兩下 Esc 開啟老闆鍵。",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://discord.com/*",
+        "https://ptb.discord.com/*",
+        "https://canary.discord.com/*"
+      ],
+      "css": ["excel.css"],
+      "js": ["excel.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

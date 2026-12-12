@@ -1,0 +1,1140 @@
+/* =====================================================================
+   Discord → Excel 偽裝外觀
+   所有規則都掛在 html.xl-on 底下，拿掉這個 class 就回到原本的 Discord。
+
+   Discord 的 class 名稱是雜湊過的（例如 sidebar_c48ade），所以這裡用
+   [class^="sidebar_"] 這種前綴選擇器；能用穩定的 id / data 屬性時優先用。
+   Discord 改版後如果某塊沒套到，通常只要改這裡的選擇器。
+   ===================================================================== */
+
+html.xl-on {
+  /* ---- 版面尺寸 ---- */
+  --xl-title-h: 32px;
+  --xl-tabs-h: 30px;
+  --xl-ribbon-h: 76px;
+  --xl-formula-h: 30px;
+  --xl-top: calc(var(--xl-title-h) + var(--xl-tabs-h) + var(--xl-ribbon-h) + var(--xl-formula-h));
+  --xl-sheets-h: 28px;
+  --xl-status-h: 24px;
+  --xl-bottom: calc(var(--xl-sheets-h) + var(--xl-status-h));
+
+  /* ---- 欄寬：列號 | A 使用者 | B 時間 | C 之後每欄 ---- */
+  --xl-g: 46px;
+  --xl-a: 132px;
+  --xl-b: 76px;
+  --xl-c: 84px;
+  --xl-ab: calc(var(--xl-g) + var(--xl-a) + var(--xl-b));
+  /* 訊息內容從第幾欄開始：B 後面空 --xl-skip 欄（1 = 從 D 欄開始） */
+  --xl-skip: 1;
+  --xl-msg: calc(var(--xl-ab) + var(--xl-c) * var(--xl-skip));
+  --xl-row-h: 21px;
+
+  /* ---- 顏色 ---- */
+  --xl-green: #107c41;
+  --xl-green-dark: #0b5a2f;
+  --xl-green-tint: #d3f0e0;
+  --xl-grid: #e1e1e1;
+  --xl-hdr: #f5f5f5;
+  --xl-hdr-line: #d0d0d0;
+  --xl-chrome: #f3f2f1;
+  --xl-text: #000;
+  --xl-ui-text: #252423;
+  --xl-muted: #605e5c;
+
+  --xl-font-cell: "Aptos Narrow", "Aptos", Calibri, "Microsoft JhengHei", "PingFang TC", sans-serif;
+  --xl-font-ui: "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+}
+html.xl-on.xl-ribbon-collapsed { --xl-ribbon-h: 0px; }
+
+/* ---------------------------------------------------------------------
+   1. 把 Discord 的主題變數全部改成淺色 Excel 調性
+   （舊版變數 + 2024 之後的新版變數都蓋過去）
+   --------------------------------------------------------------------- */
+html.xl-on,
+html.xl-on .theme-dark,
+html.xl-on .theme-darker,
+html.xl-on .theme-midnight,
+html.xl-on .theme-light,
+html.xl-on [class*="theme-"] {
+  color-scheme: light !important;
+
+  --font-primary: var(--xl-font-ui) !important;
+  --font-display: var(--xl-font-ui) !important;
+  --font-headline: var(--xl-font-ui) !important;
+
+  /* 舊版 */
+  --background-primary: #ffffff !important;
+  --background-secondary: #ffffff !important;
+  --background-secondary-alt: var(--xl-chrome) !important;
+  --background-tertiary: var(--xl-chrome) !important;
+  --background-floating: #ffffff !important;
+  --background-nested-floating: #ffffff !important;
+  --background-accent: #c8c6c4 !important;
+  --background-message-hover: transparent !important;
+  --background-modifier-hover: #f3f2f1 !important;
+  --background-modifier-active: #e1dfdd !important;
+  --background-modifier-selected: var(--xl-green-tint) !important;
+  --background-modifier-accent: var(--xl-grid) !important;
+  --background-mentioned: #fff2cc !important;
+  --background-mentioned-hover: #ffe699 !important;
+  --text-normal: var(--xl-text) !important;
+  --text-muted: var(--xl-muted) !important;
+  --text-link: #0563c1 !important;
+  --header-primary: var(--xl-ui-text) !important;
+  --header-secondary: var(--xl-muted) !important;
+  --interactive-normal: #3b3a39 !important;
+  --interactive-hover: #000 !important;
+  --interactive-active: var(--xl-green) !important;
+  --interactive-muted: #a19f9d !important;
+  --channels-default: #3b3a39 !important;
+  --channeltextarea-background: #ffffff !important;
+  --input-background: #ffffff !important;
+  --modal-background: #ffffff !important;
+  --modal-footer-background: var(--xl-chrome) !important;
+  --scrollbar-auto-thumb: #c1c1c1 !important;
+  --scrollbar-auto-track: #f1f1f1 !important;
+  --scrollbar-thin-thumb: #c1c1c1 !important;
+  --scrollbar-thin-track: transparent !important;
+  --brand-experiment: var(--xl-green) !important;
+  --brand-500: var(--xl-green) !important;
+  --brand-560: var(--xl-green-dark) !important;
+  --elevation-low: none !important;
+  --elevation-high: 0 2px 8px rgba(0, 0, 0, .18) !important;
+
+  /* 新版 */
+  --background-base-lowest: var(--xl-chrome) !important;
+  --background-base-lower: #ffffff !important;
+  --background-base-low: #ffffff !important;
+  --background-surface-high: #ffffff !important;
+  --background-surface-higher: #ffffff !important;
+  --background-surface-highest: #ffffff !important;
+  --background-mod-subtle: #f3f2f1 !important;
+  --background-mod-normal: #e1dfdd !important;
+  --background-mod-strong: #c8c6c4 !important;
+  --chat-background-default: #ffffff !important;
+  --text-default: var(--xl-text) !important;
+  --text-strong: var(--xl-text) !important;
+  --text-subtle: var(--xl-muted) !important;
+  --interactive-text-default: #3b3a39 !important;
+  --interactive-text-hover: #000 !important;
+  --interactive-text-active: var(--xl-green) !important;
+  --interactive-background-hover: #f3f2f1 !important;
+  --interactive-background-selected: var(--xl-green-tint) !important;
+  --border-subtle: var(--xl-grid) !important;
+  --border-normal: var(--xl-hdr-line) !important;
+  --border-strong: #a19f9d !important;
+  --border-faint: var(--xl-grid) !important;
+  --input-background-default: #ffffff !important;
+  --app-frame-background: var(--xl-chrome) !important;
+  --app-border-frame: var(--xl-hdr-line) !important;
+  --radius-xs: 0px !important;
+  --radius-sm: 2px !important;
+  --radius-md: 2px !important;
+  --radius-lg: 2px !important;
+}
+
+html.xl-on body {
+  background: #fff !important;
+  font-family: var(--xl-font-ui) !important;
+}
+html.xl-on * {
+  scrollbar-color: #c1c1c1 #f1f1f1 !important;
+}
+
+/* ---------------------------------------------------------------------
+   2. 讓出上下空間給假的 Excel 外框
+   --------------------------------------------------------------------- */
+html.xl-on #app-mount {
+  position: fixed !important;
+  top: var(--xl-top) !important;
+  bottom: var(--xl-bottom) !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: auto !important;
+  width: auto !important;
+}
+
+/* Discord 自己的頂部標題列 / 視窗框 */
+html.xl-on [class^="bar_"] {
+  background: var(--xl-chrome) !important;
+  border-bottom: 1px solid var(--xl-hdr-line) !important;
+}
+html.xl-on [class^="base_"],
+html.xl-on [class^="bg_"] {
+  background: #fff !important;
+}
+
+/* ---------------------------------------------------------------------
+   3. 伺服器列（最左側圓形圖示）→ 細長的工具欄
+   --------------------------------------------------------------------- */
+html.xl-on nav[class^="guilds_"],
+html.xl-on nav[aria-label][class*="guilds"] {
+  background: var(--xl-chrome) !important;
+  border-right: 1px solid var(--xl-hdr-line) !important;
+}
+html.xl-on nav[class^="guilds_"] img,
+html.xl-on nav[class^="guilds_"] svg foreignObject {
+  filter: grayscale(1) contrast(.9) !important;
+  opacity: .8;
+}
+html.xl-on nav[class^="guilds_"] [class*="wrapper_"] svg foreignObject,
+html.xl-on nav[class^="guilds_"] [class^="blobContainer_"] {
+  border-radius: 3px !important;
+  filter: grayscale(1);
+}
+html.xl-on nav[class^="guilds_"] foreignObject {
+  mask: none !important;
+}
+/* 未讀小白點 → 綠色小方塊 */
+html.xl-on nav[class^="guilds_"] [class^="pill_"] span,
+html.xl-on nav[class^="guilds_"] [class^="item_"] {
+  background: var(--xl-green) !important;
+  border-radius: 0 !important;
+}
+
+/* ---------------------------------------------------------------------
+   4. 頻道列表 + 使用者面板 → 不顯示（改用底部的工作表索引標籤切換頻道）
+   不能用 display:none：頻道列表是虛擬捲動，沒有高度就不會產生連結，
+   JS 就抓不到頻道。所以移到畫面外、保留高度，讓它照常渲染。
+   --------------------------------------------------------------------- */
+html.xl-on [class^="sidebar_"],
+html.xl-on section[class^="panels_"] {
+  position: fixed !important;
+  left: -10000px !important;
+  top: 0 !important;
+  width: 240px !important;
+  height: 4000px !important;
+  max-height: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html.xl-on [class^="sidebar_"] [class^="scroller_"],
+html.xl-on #channels {
+  height: 100% !important;
+  max-height: none !important;
+}
+
+/* ---------------------------------------------------------------------
+   5. 頻道頂部標題列 → 灰色工具列
+   --------------------------------------------------------------------- */
+html.xl-on section[class^="title_"],
+html.xl-on [class^="chat_"] > section[class^="title_"] {
+  background: var(--xl-chrome) !important;
+  box-shadow: none !important;
+  border-bottom: 1px solid var(--xl-hdr-line) !important;
+  min-height: 30px !important;
+  height: 30px !important;
+}
+html.xl-on section[class^="title_"] h1,
+html.xl-on section[class^="title_"] h2,
+html.xl-on section[class^="title_"] [class^="title_"] {
+  font: 400 12px/1.3 var(--xl-font-ui) !important;
+  color: var(--xl-ui-text) !important;
+}
+html.xl-on section[class^="title_"] [class^="topic_"] {
+  font: 400 11px/1.3 var(--xl-font-ui) !important;
+}
+html.xl-on section[class^="title_"] svg {
+  transform: scale(.8);
+}
+
+/* ---------------------------------------------------------------------
+   6. 聊天區 → 工作表格線
+   --------------------------------------------------------------------- */
+html.xl-on main[class^="chatContent_"],
+html.xl-on [class^="chat_"],
+html.xl-on [class^="chatContent_"] {
+  background: #fff !important;
+}
+/* 欄標題（A B C…）由 JS 畫在這 21px 的空間 */
+html.xl-on main[class^="chatContent_"] {
+  padding-top: var(--xl-row-h) !important;
+}
+
+/* 空白處的格線：列號欄 + 垂直線 + 水平線 */
+html.xl-on [class^="messagesWrapper_"] {
+  background-color: #fff !important;
+  background-image:
+    linear-gradient(to right, var(--xl-hdr) 0 calc(var(--xl-g) - 1px), var(--xl-hdr-line) calc(var(--xl-g) - 1px) var(--xl-g), transparent var(--xl-g)),
+    linear-gradient(to right, transparent calc(var(--xl-g) + var(--xl-a) - 1px), var(--xl-grid) calc(var(--xl-g) + var(--xl-a) - 1px) calc(var(--xl-g) + var(--xl-a)), transparent calc(var(--xl-g) + var(--xl-a))),
+    linear-gradient(to right, transparent calc(var(--xl-ab) - 1px), var(--xl-grid) calc(var(--xl-ab) - 1px) var(--xl-ab), transparent var(--xl-ab)),
+    repeating-linear-gradient(to right, transparent 0 calc(var(--xl-c) - 1px), var(--xl-grid) calc(var(--xl-c) - 1px) var(--xl-c)),
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--xl-row-h) - 1px), var(--xl-grid) calc(var(--xl-row-h) - 1px) var(--xl-row-h)) !important;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat !important;
+  background-size: 100% 100%, 100% 100%, 100% 100%, calc(100% - var(--xl-ab)) 100%, 100% var(--xl-row-h) !important;
+  background-position: 0 0, 0 0, 0 0, right top, 0 0 !important;
+}
+html.xl-on [class^="messagesWrapper_"] [class^="scroller_"],
+html.xl-on [class^="messagesWrapper_"] [class^="scrollerContent_"] {
+  background: transparent !important;
+}
+html.xl-on ol[data-list-id="chat-messages"] {
+  counter-reset: xlrow;
+  padding: 0 !important;
+}
+/* 頻道開頭的「歡迎來到 #頻道」大區塊 → 合併儲存格的標題 */
+html.xl-on ol[data-list-id="chat-messages"] [class^="container_"][class*="emptyChannel"],
+html.xl-on ol[data-list-id="chat-messages"] > div[class^="container_"]:first-child {
+  margin: 0 !important;
+  padding: 8px 8px 8px calc(var(--xl-g) + 8px) !important;
+  background: #fff !important;
+}
+html.xl-on ol[data-list-id="chat-messages"] [class*="emptyChannelIcon"],
+html.xl-on ol[data-list-id="chat-messages"] [class^="iconWrapper_"] {
+  display: none !important;
+}
+html.xl-on ol[data-list-id="chat-messages"] > div h3[class*="header_"] {
+  font: 700 18px/1.3 var(--xl-font-cell) !important;
+  color: #000 !important;
+}
+
+/* ---- 每則訊息 = 一列 ---- */
+html.xl-on li[id^="chat-messages-"] {
+  counter-increment: xlrow;
+  position: relative !important;
+  background-color: #fff !important;
+  background-image:
+    linear-gradient(to right, transparent calc(var(--xl-g) + var(--xl-a) - 1px), var(--xl-grid) calc(var(--xl-g) + var(--xl-a) - 1px) calc(var(--xl-g) + var(--xl-a)), transparent calc(var(--xl-g) + var(--xl-a))),
+    linear-gradient(to right, transparent calc(var(--xl-ab) - 1px), var(--xl-grid) calc(var(--xl-ab) - 1px) var(--xl-ab), transparent var(--xl-ab)),
+    repeating-linear-gradient(to right, transparent 0 calc(var(--xl-c) - 1px), var(--xl-grid) calc(var(--xl-c) - 1px) var(--xl-c)) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100%, 100% 100%, calc(100% - var(--xl-ab)) 100% !important;
+  background-position: 0 0, 0 0, right top !important;
+  border-bottom: 1px solid var(--xl-grid) !important;
+  margin: 0 !important;
+}
+/* 列號 */
+html.xl-on li[id^="chat-messages-"]::before {
+  content: counter(xlrow);
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: -1px;
+  left: 0;
+  width: var(--xl-g);
+  box-sizing: border-box;
+  background: var(--xl-hdr);
+  border-right: 1px solid var(--xl-hdr-line);
+  border-bottom: 1px solid var(--xl-hdr-line);
+  color: #444;
+  font: 400 11px/var(--xl-row-h) var(--xl-font-ui);
+  text-align: center;
+  pointer-events: none;
+}
+html.xl-on li[id^="chat-messages-"].xl-sel::before,
+html.xl-on li[id^="chat-messages-"]:hover::before {
+  background: #e1e1e1;
+}
+html.xl-on li[id^="chat-messages-"].xl-sel::before {
+  background: var(--xl-green-tint);
+  color: var(--xl-green-dark);
+  box-shadow: inset -2px 0 0 var(--xl-green);
+}
+
+/* 訊息本體：左邊空出 列號 + A + B 欄 */
+html.xl-on li[id^="chat-messages-"] > div {
+  padding: 0 4px 0 calc(var(--xl-msg) + 4px) !important;
+  margin: 0 !important;
+  min-height: var(--xl-row-h) !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+html.xl-on li[id^="chat-messages-"] > div:hover {
+  background: transparent !important;
+}
+/* 被選取的儲存格：綠色粗框 */
+html.xl-on li[id^="chat-messages-"].xl-sel > div {
+  box-shadow: inset 0 0 0 2px var(--xl-green) !important;
+}
+
+/* 頭像 → 隱藏 */
+html.xl-on li[id^="chat-messages-"] img[class*="avatar_"],
+html.xl-on li[id^="chat-messages-"] [class*="avatarDecoration"],
+html.xl-on li[id^="chat-messages-"] [class^="avatar_"] {
+  display: none !important;
+}
+
+/* 標頭（名字 + 時間）→ A、B 欄 */
+html.xl-on li[id^="chat-messages-"] h3[class*="header_"] {
+  position: absolute !important;
+  top: 0;
+  left: var(--xl-g);
+  width: calc(var(--xl-a) + var(--xl-b));
+  height: var(--xl-row-h);
+  display: flex !important;
+  align-items: center;
+  margin: 0 !important;
+  overflow: visible !important;
+  line-height: var(--xl-row-h) !important;
+  font: 400 14.5px/var(--xl-row-h) var(--xl-font-cell) !important;
+}
+html.xl-on li[id^="chat-messages-"] h3[class*="header_"] > span:first-child,
+html.xl-on li[id^="chat-messages-"] [class^="headerText_"] {
+  width: var(--xl-a);
+  flex: 0 0 var(--xl-a);
+  padding: 0 4px;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  margin: 0 !important;
+}
+html.xl-on li[id^="chat-messages-"] [class^="username_"],
+html.xl-on li[id^="chat-messages-"] [id^="message-username-"] * {
+  color: #000 !important;
+  font: 400 14.5px/var(--xl-row-h) var(--xl-font-cell) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+/* 名字旁邊的徽章、身份組圖示、APP 標籤 */
+html.xl-on li[id^="chat-messages-"] [class^="headerText_"] img,
+html.xl-on li[id^="chat-messages-"] [class^="headerText_"] [class*="roleIcon"],
+html.xl-on li[id^="chat-messages-"] [class^="headerText_"] [class*="chipletContainer"],
+html.xl-on li[id^="chat-messages-"] [class^="headerText_"] [class*="clanTag"],
+html.xl-on li[id^="chat-messages-"] [class^="headerText_"] [class*="nameplate"] {
+  display: none !important;
+}
+html.xl-on li[id^="chat-messages-"] [class^="botTag"],
+html.xl-on li[id^="chat-messages-"] [class*=" botTag"] {
+  background: transparent !important;
+  color: var(--xl-muted) !important;
+  border: 1px solid var(--xl-hdr-line);
+  border-radius: 0 !important;
+}
+/* 時間 → B 欄，靠右對齊像數字 */
+html.xl-on li[id^="chat-messages-"] h3[class*="header_"] [class^="timestamp_"],
+html.xl-on li[id^="chat-messages-"] h3[class*="header_"] time {
+  width: var(--xl-b);
+  flex: 0 0 var(--xl-b);
+  margin: 0 !important;
+  padding: 0 4px !important;
+  box-sizing: border-box;
+  text-align: right;
+  color: #000 !important;
+  font: 400 13px/var(--xl-row-h) var(--xl-font-cell) !important;
+  overflow: hidden;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* 群組內後續訊息的 hover 時間 → 也放在 B 欄 */
+html.xl-on li[id^="chat-messages-"] > div > [class^="contents_"] > [class^="timestamp_"],
+html.xl-on li[id^="chat-messages-"] span[class*="latin24CompactTimeStamp"] {
+  position: absolute !important;
+  left: calc(var(--xl-g) + var(--xl-a)) !important;
+  width: var(--xl-b) !important;
+  top: 0 !important;
+  height: var(--xl-row-h) !important;
+  text-align: right !important;
+  padding-right: 4px;
+  box-sizing: border-box;
+  font: 400 13px/var(--xl-row-h) var(--xl-font-cell) !important;
+  color: var(--xl-muted) !important;
+}
+
+/* 訊息內容 → C 欄（文字會溢出到右邊的空儲存格） */
+html.xl-on [id^="message-content-"],
+html.xl-on li[id^="chat-messages-"] [class*="messageContent_"] {
+  font: 400 14.5px/var(--xl-row-h) var(--xl-font-cell) !important;
+  color: #000 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html.xl-on [id^="message-content-"] a {
+  color: #0563c1 !important;
+  text-decoration: underline !important;
+}
+/* 「(已編輯)」 */
+html.xl-on [id^="message-content-"] [class^="edited_"],
+html.xl-on [id^="message-content-"] [class*="timestampVisibleOnHover"] {
+  color: var(--xl-muted) !important;
+  font-size: 11px !important;
+}
+/* 自訂表情 → 灰階小圖 */
+html.xl-on [id^="message-content-"] img.emoji,
+html.xl-on [id^="message-content-"] img[class*="emoji"] {
+  filter: grayscale(1);
+  width: 16px !important;
+  height: 16px !important;
+}
+/* 程式碼 / 引用 */
+html.xl-on [id^="message-content-"] code {
+  background: #f3f2f1 !important;
+  border: 1px solid var(--xl-grid) !important;
+  border-radius: 0 !important;
+  color: #000 !important;
+}
+html.xl-on [id^="message-content-"] blockquote,
+html.xl-on [id^="message-content-"] [class^="blockquoteContainer_"] > div:first-child {
+  border-color: var(--xl-green) !important;
+}
+/* @提及 → 黃色醒目提示（Excel 的「醒目提示儲存格」） */
+html.xl-on li[id^="chat-messages-"] [class*="mentioned_"] {
+  background: #fff2cc !important;
+}
+html.xl-on li[id^="chat-messages-"] [class*="mentioned_"]::before {
+  display: none !important;
+}
+html.xl-on [class*="mention"][role="button"],
+html.xl-on span[class*="mention"] {
+  background: transparent !important;
+  color: #0563c1 !important;
+  border-radius: 0 !important;
+}
+/* 回覆的引用列 → 縮小灰字放在 C 欄 */
+html.xl-on li[id^="chat-messages-"] [id^="message-reply-context-"] {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 11px !important;
+  color: var(--xl-muted) !important;
+  height: 18px !important;
+}
+html.xl-on li[id^="chat-messages-"] [id^="message-reply-context-"]::before {
+  border-color: var(--xl-hdr-line) !important;
+  left: calc(var(--xl-msg) - 14px) !important;
+}
+html.xl-on li[id^="chat-messages-"] [id^="message-reply-context-"] img {
+  display: none !important;
+}
+
+/* 附件 / 圖片 / 影片 / 貼圖 → 不顯示，改由 JS 列出網址（.xl-urls） */
+html.xl-on [id^="message-accessories-"] {
+  padding: 0 !important;
+}
+html.xl-on [id^="message-accessories-"] :is(
+  img, video, canvas,
+  [class*="mosaicItem"], [class*="imageWrapper"], [class*="imageContainer"],
+  [class*="visualMediaItem"], [class*="oneByOneGrid"],
+  [class*="sticker"], [class*="embedMedia"], [class*="embedImage"],
+  [class*="embedThumbnail"], [class*="embedVideo"], [class*="attachment_"], [class*="file_"]
+):not([class^="reactions_"] *):not(.xl-urls *):not(.xl-urls) {
+  display: none !important;
+}
+/* 只有圖片的 embed（例如 GIF）整個藏起來，有文字的連結預覽保留 */
+html.xl-on [id^="message-accessories-"] article:not(:has([class*="embedTitle"], [class*="embedDescription"], [class*="embedFields"])) {
+  display: none !important;
+}
+html.xl-on [id^="message-accessories-"] article,
+html.xl-on [id^="message-accessories-"] [class^="embedFull_"] {
+  background: #fafafa !important;
+  border: 1px solid var(--xl-grid) !important;
+  border-left: 3px solid var(--xl-green) !important;
+  border-radius: 0 !important;
+  font-family: var(--xl-font-cell) !important;
+}
+.xl-urls {
+  display: block;
+  font: 400 14.5px/var(--xl-row-h, 21px) var(--xl-font-cell, Calibri, sans-serif);
+}
+.xl-urls a {
+  display: block;
+  color: #0563c1 !important;
+  text-decoration: underline !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.xl-urls a:visited { color: #954f72 !important; }
+.xl-urls .xl-sticker { color: #000; }
+
+/* 表情回應 → 小小的註解方塊 */
+html.xl-on [id^="message-accessories-"] [class^="reactions_"] {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.xl-on [class^="reaction_"] {
+  background: #fff !important;
+  border: 1px solid var(--xl-hdr-line) !important;
+  border-radius: 0 !important;
+  margin: 1px 2px 1px 0 !important;
+}
+html.xl-on [class^="reaction_"][class*="reactionMe"] {
+  background: var(--xl-green-tint) !important;
+  border-color: var(--xl-green) !important;
+}
+html.xl-on [class^="reaction_"] img {
+  filter: grayscale(1);
+  width: 14px !important;
+  height: 14px !important;
+}
+html.xl-on [class^="reaction_"] [class*="reactionCount"] {
+  color: #000 !important;
+  font: 400 12px var(--xl-font-cell) !important;
+}
+
+/* hover 時出現的訊息工具列 → 白底方框 */
+html.xl-on li[id^="chat-messages-"] [class^="buttonContainer_"] [class^="wrapper_"],
+html.xl-on li[id^="chat-messages-"] [class*="buttons_"] [class^="wrapper_"] {
+  background: #fff !important;
+  border: 1px solid var(--xl-hdr-line) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .15) !important;
+}
+html.xl-on li[id^="chat-messages-"] [class^="buttonContainer_"] {
+  top: -14px !important;
+}
+
+/* 日期分隔線 → 淺綠色的「區段標題列」 */
+html.xl-on ol[data-list-id="chat-messages"] [role="separator"][class*="divider"] {
+  position: relative;
+  height: var(--xl-row-h) !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--xl-grid) !important;
+  background: #e2efda !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start !important;
+  padding-left: calc(var(--xl-g) + 4px) !important;
+}
+html.xl-on ol[data-list-id="chat-messages"] [role="separator"][class*="divider"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: -1px;
+  width: var(--xl-g);
+  background: var(--xl-hdr);
+  border-right: 1px solid var(--xl-hdr-line);
+  border-bottom: 1px solid var(--xl-hdr-line);
+  box-sizing: border-box;
+}
+html.xl-on ol[data-list-id="chat-messages"] [role="separator"][class*="divider"] span {
+  position: static !important;
+  background: transparent !important;
+  color: #000 !important;
+  font: 700 13px/var(--xl-row-h) var(--xl-font-cell) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+/* 「新訊息」紅線 → 綠色 */
+html.xl-on [class*="isUnread_"],
+html.xl-on [id="---new-messages-bar"] {
+  border-color: var(--xl-green) !important;
+  background: transparent !important;
+}
+html.xl-on [class*="unreadPill_"],
+html.xl-on [class*="isUnread_"] [class^="unreadPill"] {
+  background: var(--xl-green) !important;
+  border-radius: 0 !important;
+}
+html.xl-on [class*="isUnread_"] [class*="unreadPillCap"] {
+  display: none !important;
+}
+/* 頂部「有新訊息」橫幅 / 跳到最新 */
+html.xl-on [class^="newMessagesBar_"],
+html.xl-on [class^="jumpToPresentBar_"] {
+  background: var(--xl-green) !important;
+  border-radius: 0 !important;
+}
+
+/* ---------------------------------------------------------------------
+   7. 輸入框 → 正在編輯中的儲存格
+   --------------------------------------------------------------------- */
+html.xl-on main[class^="chatContent_"] > form {
+  padding: 0 !important;
+  margin: 0 !important;
+  background: #fff !important;
+  border-top: 1px solid var(--xl-hdr-line) !important;
+}
+html.xl-on main[class^="chatContent_"] > form [class^="channelTextArea_"] {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  box-shadow: inset 0 0 0 2px var(--xl-green) !important;
+  margin-left: var(--xl-g) !important;
+  min-height: 0 !important;
+}
+html.xl-on main[class^="chatContent_"] > form::before {
+  content: "✎";
+  position: absolute;
+  width: var(--xl-g);
+  height: 100%;
+  box-sizing: border-box;
+  background: var(--xl-green-tint);
+  border-right: 1px solid var(--xl-hdr-line);
+  color: var(--xl-green-dark);
+  text-align: center;
+  font: 400 13px/40px var(--xl-font-ui);
+}
+html.xl-on main[class^="chatContent_"] > form { position: relative !important; }
+html.xl-on [role="textbox"][data-slate-editor],
+html.xl-on main[class^="chatContent_"] > form [class*="textArea_"],
+html.xl-on main[class^="chatContent_"] > form [class*="placeholder_"] {
+  font: 400 14.5px/1.4 var(--xl-font-cell) !important;
+  color: #000 !important;
+}
+html.xl-on main[class^="chatContent_"] > form [class*="placeholder_"] {
+  color: #a19f9d !important;
+}
+/* 輸入框右側的禮物 / GIF / 貼圖 / emoji 按鈕 → 灰階 */
+html.xl-on main[class^="chatContent_"] > form [class^="buttons_"] {
+  filter: grayscale(1);
+  opacity: .7;
+}
+/* 「某某正在輸入…」 */
+html.xl-on [class^="typing_"] {
+  background: transparent !important;
+  font: 400 11px var(--xl-font-ui) !important;
+  color: var(--xl-muted) !important;
+  padding-left: calc(var(--xl-g) + 4px) !important;
+}
+
+/* ---------------------------------------------------------------------
+   8. 成員列表 / 私訊的個人資料側欄 → 不顯示
+   --------------------------------------------------------------------- */
+html.xl-on [class^="membersWrap_"],
+html.xl-on aside[class^="members_"],
+html.xl-on [class^="profilePanel_"],
+html.xl-on aside[class*="profilePanel"],
+html.xl-on [class^="userPanelOuter_"] {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------------
+   9. 彈出視窗 / 選單 → Office 風格
+   --------------------------------------------------------------------- */
+html.xl-on [role="menu"],
+html.xl-on [class^="menu_"] {
+  background: #fff !important;
+  border: 1px solid var(--xl-hdr-line) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .18) !important;
+}
+html.xl-on [role="menuitem"] {
+  border-radius: 0 !important;
+  font: 400 12.5px var(--xl-font-ui) !important;
+  color: #252423 !important;
+}
+html.xl-on [role="menuitem"]:hover,
+html.xl-on [role="menuitem"][class*="focused"] {
+  background: #e1dfdd !important;
+  color: #000 !important;
+}
+html.xl-on [role="dialog"] {
+  border-radius: 2px !important;
+}
+html.xl-on [class^="tooltip_"] {
+  background: #fff !important;
+  color: #252423 !important;
+  border: 1px solid var(--xl-hdr-line);
+  border-radius: 0 !important;
+  font: 400 12px var(--xl-font-ui) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .15) !important;
+}
+html.xl-on [class^="tooltipPointer_"] { display: none !important; }
+
+/* Discord 主要按鈕（藍紫色）→ Office 綠 */
+html.xl-on button[class*="colorBrand"],
+html.xl-on button[class*="lookFilled"][class*="colorBrand"] {
+  background: var(--xl-green) !important;
+  border-radius: 2px !important;
+}
+
+/* =====================================================================
+   10. 假的 Excel 外框（由 excel.js 產生）
+   ===================================================================== */
+#xl-top, #xl-bottom, #xl-colhdr, #xl-boss { display: none; }
+html.xl-on #xl-top,
+html.xl-on #xl-bottom { display: block; }
+html.xl-on #xl-colhdr.xl-show { display: flex; }
+
+#xl-top, #xl-bottom, #xl-colhdr, #xl-boss {
+  font: 400 12px/1.2 var(--xl-font-ui, "Segoe UI", sans-serif);
+  color: #252423;
+  user-select: none;
+  -webkit-user-select: none;
+  box-sizing: border-box;
+}
+#xl-top *, #xl-bottom *, #xl-colhdr *, #xl-boss * { box-sizing: border-box; }
+
+#xl-top {
+  position: fixed;
+  z-index: 1000;
+  top: 0; left: 0; right: 0;
+  height: var(--xl-top);
+  background: var(--xl-chrome);
+}
+
+/* ---- 標題列 ---- */
+.xl-titlebar {
+  height: var(--xl-title-h);
+  background: var(--xl-green);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  gap: 4px;
+}
+.xl-titlebar .xl-appicon {
+  width: 18px; height: 18px; margin-right: 6px; flex: none;
+}
+.xl-qat { display: flex; align-items: center; gap: 2px; }
+.xl-qat button, .xl-winctl button {
+  all: unset;
+  height: var(--xl-title-h);
+  min-width: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  cursor: default;
+}
+.xl-qat button:hover { background: rgba(255, 255, 255, .15); }
+.xl-qat svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 1.4; }
+.xl-autosave { display: flex; align-items: center; gap: 6px; padding: 0 8px 0 2px; font-size: 12px; }
+.xl-toggle {
+  width: 32px; height: 16px; border: 1px solid #fff; border-radius: 8px; position: relative;
+}
+.xl-toggle::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff;
+}
+.xl-toggle.on { background: #fff; }
+.xl-toggle.on::after { left: 18px; background: var(--xl-green); }
+.xl-doctitle {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.xl-doctitle .xl-saved { opacity: .85; }
+.xl-search {
+  width: min(360px, 28vw);
+  height: 24px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .88);
+  color: #605e5c;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.xl-search svg { width: 14px; height: 14px; stroke: #605e5c; fill: none; stroke-width: 1.6; flex: none; }
+.xl-avatar {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #c19c00; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600;
+  margin: 0 6px 0 10px;
+}
+.xl-winctl { display: flex; }
+.xl-winctl button { width: 46px; font-size: 14px; }
+.xl-winctl button:hover { background: rgba(255, 255, 255, .15); }
+.xl-winctl button.xl-close:hover { background: #c42b1c; }
+
+/* ---- 功能區索引標籤 ---- */
+.xl-tabs {
+  height: var(--xl-tabs-h);
+  display: flex;
+  align-items: flex-end;
+  padding: 0 6px;
+  gap: 2px;
+  background: var(--xl-chrome);
+}
+.xl-tabs .xl-tab {
+  height: 28px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: #252423;
+  cursor: default;
+  position: relative;
+  border-radius: 3px 3px 0 0;
+}
+.xl-tabs .xl-tab:hover { background: #e1dfdd; }
+.xl-tabs .xl-tab.xl-file { color: #252423; }
+.xl-tabs .xl-tab.active { color: var(--xl-green); font-weight: 600; }
+.xl-tabs .xl-tab.active::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: 1px; height: 3px; border-radius: 2px; background: var(--xl-green);
+}
+.xl-tabs .xl-spacer { flex: 1; }
+.xl-tabs .xl-pill {
+  align-self: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid #c8c6c4;
+  border-radius: 4px;
+  display: flex; align-items: center; gap: 4px;
+  font-size: 12px;
+  background: #fff;
+}
+.xl-tabs .xl-pill.green { background: var(--xl-green); color: #fff; border-color: var(--xl-green); }
+
+/* ---- 功能區 ---- */
+.xl-ribbon {
+  height: var(--xl-ribbon-h);
+  margin: 0 6px;
+  background: #fff;
+  border: 1px solid #e1dfdd;
+  border-radius: 6px 6px 0 0;
+  border-bottom: 0;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  padding: 4px 4px 0;
+}
+html.xl-ribbon-collapsed .xl-ribbon { display: none; }
+.xl-group {
+  display: flex;
+  flex-direction: column;
+  padding: 0 6px;
+  border-right: 1px solid #e1dfdd;
+  flex: none;
+}
+.xl-group:last-child { border-right: 0; }
+.xl-group-body { flex: 1; display: flex; align-items: flex-start; gap: 2px; }
+.xl-group-label {
+  height: 16px;
+  font-size: 11px;
+  color: #605e5c;
+  text-align: center;
+  white-space: nowrap;
+}
+.xl-col { display: flex; flex-direction: column; gap: 2px; }
+.xl-row { display: flex; align-items: center; gap: 2px; }
+.xl-btn {
+  height: 24px;
+  min-width: 24px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 3px;
+  font-size: 12px;
+  color: #252423;
+  cursor: default;
+  white-space: nowrap;
+}
+.xl-btn:hover { background: #f3f2f1; }
+.xl-btn.big {
+  height: 52px;
+  flex-direction: column;
+  padding: 2px 6px;
+  gap: 2px;
+}
+.xl-btn svg { width: 16px; height: 16px; fill: none; stroke: #252423; stroke-width: 1.3; flex: none; }
+.xl-btn.big svg { width: 28px; height: 28px; }
+.xl-btn .xl-caret { font-size: 8px; color: #605e5c; }
+.xl-dd {
+  height: 22px;
+  border: 1px solid #c8c6c4;
+  border-radius: 2px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  background: #fff;
+}
+.xl-dd::after { content: "⌄"; font-size: 10px; color: #605e5c; margin-left: 6px; line-height: 0; position: relative; top: -3px; }
+.xl-b { font-weight: 700; font-family: Georgia, serif; }
+.xl-i { font-style: italic; font-family: Georgia, serif; }
+.xl-u { text-decoration: underline; font-family: Georgia, serif; }
+.xl-colorbar { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; }
+.xl-colorbar i { display: block; width: 14px; height: 3px; margin-top: 1px; }
+
+/* ---- 資料編輯列 ---- */
+.xl-formula {
+  height: var(--xl-formula-h);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  background: var(--xl-chrome);
+  border-top: 1px solid #e1dfdd;
+}
+.xl-namebox {
+  width: 96px;
+  height: 22px;
+  border: 1px solid #c8c6c4;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  font: 400 12px var(--xl-font-ui);
+}
+.xl-namebox::after { content: "⌄"; font-size: 10px; color: #605e5c; position: relative; top: -3px; }
+.xl-fx-btns {
+  display: flex; align-items: center; gap: 8px; padding: 0 6px; color: #a19f9d; font-size: 13px;
+}
+.xl-fx-btns .xl-fx { font: italic 500 13px Georgia, serif; color: #252423; }
+.xl-formula-input {
+  flex: 1;
+  height: 22px;
+  border: 1px solid #c8c6c4;
+  background: #fff;
+  padding: 0 6px;
+  font: 400 13px/20px var(--xl-font-cell);
+  color: #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ---- 欄標題 A B C ---- */
+#xl-colhdr {
+  position: fixed;
+  z-index: 900;
+  height: var(--xl-row-h);
+  background: var(--xl-hdr);
+  border-bottom: 1px solid var(--xl-hdr-line);
+  overflow: hidden;
+  font: 400 11.5px/var(--xl-row-h) var(--xl-font-ui);
+  color: #444;
+}
+#xl-colhdr > div {
+  flex: none;
+  height: 100%;
+  border-right: 1px solid var(--xl-hdr-line);
+  text-align: center;
+}
+#xl-colhdr > .xl-corner {
+  position: relative;
+  background: var(--xl-hdr);
+}
+#xl-colhdr > .xl-corner::after {
+  content: "";
+  position: absolute; right: 3px; bottom: 3px;
+  border: 5px solid transparent;
+  border-right-color: #b3b0ad;
+  border-bottom-color: #b3b0ad;
+}
+#xl-colhdr > .xl-hl {
+  background: var(--xl-green-tint);
+  color: var(--xl-green-dark);
+  box-shadow: inset 0 -2px 0 var(--xl-green);
+}
+
+/* ---- 底部：工作表索引標籤 + 狀態列 ---- */
+#xl-bottom {
+  position: fixed;
+  z-index: 1000;
+  left: 0; right: 0; bottom: 0;
+  height: var(--xl-bottom);
+  background: var(--xl-chrome);
+  border-top: 1px solid var(--xl-hdr-line);
+}
+.xl-sheets {
+  height: var(--xl-sheets-h);
+  display: flex;
+  align-items: stretch;
+  background: var(--xl-chrome);
+}
+.xl-sheetnav {
+  display: flex; align-items: center; padding: 0 4px; color: #a19f9d; gap: 2px; flex: none;
+}
+.xl-sheetnav span { width: 20px; text-align: center; font-size: 10px; cursor: default; }
+.xl-sheetnav span:hover { color: #252423; }
+.xl-sheetlist {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  min-width: 0;
+  flex: 0 1 auto;
+  scroll-behavior: smooth;
+}
+.xl-sheet {
+  flex: none;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  font-size: 12.5px;
+  color: #252423;
+  border-right: 1px solid #d2d0ce;
+  cursor: default;
+  white-space: nowrap;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.xl-sheet:hover { background: #e1dfdd; }
+.xl-sheet.active {
+  background: #fff;
+  color: var(--xl-green);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--xl-green);
+}
+.xl-sheet.unread::after {
+  content: "";
+  width: 5px; height: 5px; margin-left: 6px; background: var(--xl-green); border-radius: 50%;
+}
+.xl-addsheet {
+  width: 28px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #605e5c; flex: none;
+}
+.xl-sheets .xl-hscroll {
+  flex: 1;
+  min-width: 120px;
+  display: flex; align-items: center; padding: 0 8px;
+}
+.xl-sheets .xl-hscroll i {
+  display: block; height: 10px; width: 100%; border-radius: 5px; background: #e1dfdd; position: relative;
+}
+.xl-sheets .xl-hscroll i::after {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 30%; border-radius: 5px; background: #c1c1c1;
+}
+.xl-status {
+  height: var(--xl-status-h);
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  gap: 18px;
+  font-size: 11.5px;
+  color: #3b3a39;
+  background: var(--xl-chrome);
+  border-top: 1px solid #e1dfdd;
+}
+.xl-status .xl-spacer { flex: 1; }
+.xl-status .xl-views { display: flex; gap: 8px; color: #605e5c; }
+.xl-status .xl-views b { font-weight: 400; padding: 0 3px; }
+.xl-status .xl-views b.on { background: #e1dfdd; }
+.xl-zoom { display: flex; align-items: center; gap: 6px; }
+.xl-zoom i { display: block; width: 100px; height: 2px; background: #8a8886; position: relative; }
+.xl-zoom i::after { content: ""; position: absolute; left: 47px; top: -5px; width: 4px; height: 12px; background: #3b3a39; }
+
+/* =====================================================================
+   11. 老闆鍵：整頁蓋上一張真正的報表
+   ===================================================================== */
+html.xl-boss #xl-boss {
+  display: block;
+  position: fixed;
+  z-index: 2000;
+  left: 0; right: 0;
+  top: var(--xl-top);
+  bottom: var(--xl-bottom);
+  background: #fff;
+  overflow: hidden;
+}
+html.xl-boss:not(.xl-on) #xl-boss { top: 0; bottom: 0; }
+#xl-boss table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: 400 14.5px/1 var(--xl-font-cell, Calibri, sans-serif);
+  color: #000;
+}
+#xl-boss td, #xl-boss th {
+  height: 21px;
+  border: 1px solid #e1e1e1;
+  padding: 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#xl-boss th {
+  background: #f5f5f5;
+  border-color: #d0d0d0;
+  font: 400 11.5px var(--xl-font-ui, "Segoe UI", sans-serif);
+  color: #444;
+  text-align: center;
+}
+#xl-boss td.n { text-align: right; font-variant-numeric: tabular-nums; }
+#xl-boss tr.h td { background: #107c41; color: #fff; font-weight: 700; }
+#xl-boss tr.t td { font-weight: 700; border-top: 1px solid #000; border-bottom: 3px double #000; }
+#xl-boss td.neg { color: #c00000; }
+#xl-boss td.title { font-size: 18px; font-weight: 700; }
+#xl-boss td.sel { outline: 2px solid #107c41; outline-offset: -2px; }

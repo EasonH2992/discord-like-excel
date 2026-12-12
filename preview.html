@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discord | #一般 | 週末打球團</title>
+<meta name="claude:search" content="A preview of a browser skin that makes a Discord-style chat app look like an Excel spreadsheet. Messages become numbered rows with author, time and text columns, channels become sheet tabs, and a green ribbon, formula bar and status bar frame the page. Click a message to select its cell; Alt+Shift+X toggles the original look and double Esc shows a fake budget sheet.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='8' fill='%235865f2'/></svg>">
+<!--
+  本地預覽：用假的 DOM 模擬 Discord 網頁版的結構（class 名稱模式跟真的一樣），
+  再載入 extension/ 底下同一份 CSS / JS。直接用瀏覽器打開即可。
+  Alt+Shift+X 切換回「原本的 Discord」對照看。
+-->
+<style>
+  /* ---- 粗略模擬 Discord 深色主題（只是為了對照）---- */
+  .theme-dark {
+    --background-primary: #313338; --background-secondary: #2b2d31; --background-tertiary: #1e1f22;
+    --text-normal: #dbdee1; --text-muted: #949ba4; --header-primary: #f2f3f5; --interactive-normal: #b5bac1;
+    --channels-default: #949ba4; --background-modifier-selected: #404249; --channeltextarea-background: #383a40;
+    --font-primary: "gg sans", "Noto Sans", sans-serif;
+  }
+  html, body, #app-mount { margin: 0; height: 100%; }
+  body { font-family: var(--font-primary, sans-serif); background: #1e1f22; overflow: hidden; }
+  #app-mount { position: relative; }
+  [class^="appMount_"], [class^="base_"] { height: 100%; display: flex; flex-direction: column; }
+  [class^="bar_"] { height: 24px; background: var(--background-tertiary); color: var(--text-muted); font-size: 12px; display: flex; align-items: center; justify-content: center; flex: none; }
+  [class^="base_"] > [class^="content_"] { flex: 1; display: flex; min-height: 0; }
+  nav[class^="guilds_"] { width: 72px; background: var(--background-tertiary); display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 12px; flex: none; }
+  nav[class^="guilds_"] [class^="blobContainer_"] { width: 48px; height: 48px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; }
+  [class^="sidebar_"] { width: 240px; background: var(--background-secondary); display: flex; flex-direction: column; flex: none; }
+  [class^="sidebar_"] header { height: 48px; display: flex; align-items: center; padding: 0 16px; box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+  [class^="sidebar_"] header h2 { margin: 0; font-size: 15px; color: var(--header-primary); }
+  #channels { flex: 1; overflow: auto; padding: 8px; }
+  #channels ul { list-style: none; margin: 0; padding: 0; }
+  #channels h3 { color: var(--text-muted); font-size: 12px; text-transform: uppercase; margin: 16px 8px 4px; }
+  #channels a { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 4px; text-decoration: none; }
+  #channels [class^="name_"] { color: var(--channels-default); font-size: 15px; }
+  #channels [class^="iconContainer_"] { color: var(--channels-default); font-size: 18px; }
+  #channels [class*="modeSelected_"] [class^="link_"] { background: var(--background-modifier-selected); }
+  #channels [class*="modeSelected_"] [class^="name_"], #channels [class*="modeUnread_"] [class^="name_"] { color: #fff; }
+  section[class^="panels_"] { height: 52px; background: #232428; display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--header-primary); font-size: 14px; }
+  section[class^="panels_"] img { width: 32px; height: 32px; border-radius: 50%; }
+  [class^="page_"] { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--background-primary); }
+  section[class^="title_"] { height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; box-shadow: 0 1px 0 rgba(0,0,0,.3); color: var(--header-primary); }
+  section[class^="title_"] h1 { font-size: 16px; margin: 0; }
+  section[class^="title_"] [class^="topic_"] { color: var(--text-muted); font-size: 13px; }
+  [class^="chat_"] { flex: 1; display: flex; min-height: 0; }
+  main[class^="chatContent_"] { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+  [class^="messagesWrapper_"] { flex: 1; position: relative; min-height: 0; }
+  [class^="scroller_"] { position: absolute; inset: 0; overflow-y: auto; }
+  ol[data-list-id="chat-messages"] { list-style: none; margin: 0; padding: 0 0 24px; }
+  li[id^="chat-messages-"] > div { position: relative; padding: 2px 48px 2px 72px; min-height: 22px; }
+  li[id^="chat-messages-"] > div[class*="groupStart_"] { margin-top: 17px; }
+  li[id^="chat-messages-"] > div:hover { background: rgba(0,0,0,.06); }
+  li[id^="chat-messages-"] img[class*="avatar_"] { position: absolute; left: 16px; top: 4px; width: 40px; height: 40px; border-radius: 50%; }
+  li[id^="chat-messages-"] h3 { margin: 0; font-size: 16px; font-weight: 500; display: flex; gap: 8px; align-items: baseline; }
+  li[id^="chat-messages-"] h3 [class^="timestamp_"] { font-size: 12px; color: var(--text-muted); }
+  [id^="message-content-"] { color: var(--text-normal); font-size: 16px; line-height: 1.375; }
+  [id^="message-accessories-"] img { max-width: 300px; border-radius: 8px; display: block; margin-top: 4px; }
+  [class^="reactions_"] { display: flex; gap: 4px; margin-top: 4px; }
+  [class^="reaction_"] { background: #2b2d31; border-radius: 8px; padding: 2px 6px; color: var(--text-normal); font-size: 14px; border: 1px solid transparent; }
+  [class^="reaction_"][class*="reactionMe"] { border-color: #5865f2; background: rgba(88,101,242,.15); }
+  [class*="mentioned_"] { background: rgba(250,168,26,.1); }
+  span[class*="mention"] { background: rgba(88,101,242,.3); color: #c9cdfb; border-radius: 3px; padding: 0 2px; }
+  [role="separator"][class*="divider"] { margin: 24px 16px 8px; border-top: 1px solid #3f4147; position: relative; display: flex; justify-content: center; }
+  [role="separator"][class*="divider"] span { position: relative; top: -9px; background: var(--background-primary); padding: 0 4px; font-size: 12px; color: var(--text-muted); }
+  main[class^="chatContent_"] > form { padding: 0 16px 24px; flex: none; }
+  [class^="channelTextArea_"] { background: var(--channeltextarea-background); border-radius: 8px; min-height: 44px; display: flex; align-items: center; padding: 0 16px; gap: 12px; }
+  [role="textbox"] { flex: 1; outline: none; color: var(--text-normal); font-size: 16px; padding: 11px 0; }
+  [role="textbox"]:empty::before { content: attr(data-placeholder); color: #6d6f78; }
+  form [class^="buttons_"] { display: flex; gap: 10px; color: #b5bac1; }
+  [class^="membersWrap_"] { width: 240px; flex: none; background: var(--background-secondary); overflow: auto; padding: 0 8px; }
+  [class^="membersWrap_"] h3 { color: var(--text-muted); font-size: 12px; text-transform: uppercase; margin: 20px 8px 4px; }
+  [class^="member_"] { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 4px; }
+  [class^="member_"] img { width: 32px; height: 32px; border-radius: 50%; }
+  [class^="member_"] [class^="name_"] span { color: var(--channels-default); font-size: 15px; }
+  [class^="member_"] [class*="activity"] { font-size: 12px; color: var(--text-muted); }
+</style>
+<link rel="stylesheet" href="extension/excel.css">
+</head>
+<body>
+<div id="app-mount">
+ <div class="appMount_ea7e65 theme-dark">
+  <div class="base_c48ade">
+   <div class="bar_c38106">週末打球團</div>
+   <div class="content_c48ade">
+    <nav class="guilds_c48ade" aria-label="伺服器側邊欄">
+      <div class="blobContainer_a5ad63" style="background:#5865f2">⌂</div>
+      <div class="blobContainer_a5ad63" style="background:#f0b232">球</div>
+      <div class="blobContainer_a5ad63" style="background:#23a55a">工</div>
+      <div class="blobContainer_a5ad63" style="background:#eb459e">遊</div>
+    </nav>
+    <div class="sidebar_c48ade">
+      <nav class="container_ee69e0">
+        <header class="header_f37cb1"><h2 class="name_f37cb1">週末打球團</h2></header>
+        <div id="channels"><ul id="xl-mock-channels"></ul></div>
+      </nav>
+      <section class="panels_c48ade">
+        <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23f47b67'/></svg>" alt="">
+        <div style="flex:1">小明<br><small style="color:#949ba4">線上</small></div>
+        <button aria-label="使用者設定" onclick="document.getElementById('xl-mock-settings').hidden=false" style="background:none;border:0;color:#b5bac1;font-size:18px">⚙</button>
+      </section>
+    </div>
+    <div class="page_c48ade">
+      <section class="title_f75fb0" aria-label="頻道標頭">
+        <span>#</span><h1 class="title_f75fb0" id="xl-mock-title">一般</h1>
+        <div class="topic_f75fb0">週六早上 9 點河濱球場，雨天改室內</div>
+      </section>
+      <div class="chat_f75fb0">
+        <main class="chatContent_f75fb0">
+          <div class="messagesWrapper_36d07c">
+            <div class="scroller_36d07c" id="xl-mock-scroller">
+              <div class="scrollerContent_36d07c">
+                <ol class="scrollerInner_36d07c" data-list-id="chat-messages" id="xl-mock-ol"></ol>
+              </div>
+            </div>
+          </div>
+          <form>
+            <div class="channelTextArea_f75fb0">
+              <span style="color:#b5bac1;font-size:20px">⊕</span>
+              <div role="textbox" contenteditable="true" data-slate-editor="true" id="xl-mock-input" data-placeholder="傳訊息到 #一般"></div>
+              <div class="buttons_f75fb0"><span>🎁</span><span>GIF</span><span>🙂</span></div>
+            </div>
+          </form>
+        </main>
+        <div class="membersWrap_c8ffbb">
+          <h3>線上 — 4</h3>
+          <div class="member_5d473d"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23f47b67'/></svg>" alt=""><div><div class="name_5d473d"><span>小明</span></div><div class="activity_5d473d">正在玩 某款遊戲</div></div></div>
+          <div class="member_5d473d"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2357f287'/></svg>" alt=""><div><div class="name_5d473d"><span>阿凱</span></div></div></div>
+          <div class="member_5d473d"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23fee75c'/></svg>" alt=""><div><div class="name_5d473d"><span>Jenny</span></div></div></div>
+          <div class="member_5d473d"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%235865f2'/></svg>" alt=""><div><div class="name_5d473d"><span>球場機器人</span></div></div></div>
+        </div>
+      </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div id="xl-mock-settings" hidden style="position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center" onclick="this.hidden=true">
+  <div style="background:#fff;padding:24px 32px;font:14px sans-serif">（假的）使用者設定 — 點任意處關閉</div>
+</div>
+<style>#xl-mock-settings[hidden]{display:none!important}</style>
+<script>
+// ---- 假資料：頻道與訊息 ----
+const CHANNELS = [
+  { cat: '文字頻道', items: [['1001', '一般'], ['1002', '揪團'], ['1003', '比分紀錄'], ['1004', '器材交換'], ['1005', '閒聊']] },
+  { cat: '公告', items: [['1006', '規則'], ['1007', '場地資訊']] },
+  { cat: '語音頻道', items: [['1008', '球場連線', true]] },
+];
+const AV = (c) => `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23${c}'/></svg>`;
+const USERS = { 小明: ['f47b67', '#f47b67'], 阿凱: ['57f287', '#57f287'], Jenny: ['fee75c', '#fee75c'], 球場機器人: ['5865f2', '#5865f2'] };
+const MSGS = {
+  '1001': [
+    ['sep', '2026年12月11日'],
+    ['阿凱', '昨天 21:14', '週六有誰要來？我先算人數'],
+    ['Jenny', '昨天 21:15', '+1'],
+    ['Jenny', null, '我會帶兩顆新球'],
+    ['小明', '昨天 21:30', '我可以，但可能 9:30 才到'],
+    ['sep', '2026年12月12日'],
+    ['球場機器人', '今天 08:00', '📢 今日天氣：晴，22°C，適合打球'],
+    ['阿凱', '今天 09:02', '目前 6 個人，再一個就可以 3 對 3 加替補了', { reacts: [['👍', 3, true], ['🔥', 1]] }],
+    ['Jenny', '今天 09:05', '<span class="mention">@小明</span> 你那邊還有誰要來嗎？', { mention: true }],
+    ['小明', '今天 09:07', '我問一下我同事'],
+    ['小明', null, '他說可以！'],
+    ['阿凱', '今天 09:20', '上次的照片', { img: true }],
+    ['Jenny', '今天 09:41', '那就這樣定了，週六 9 點河濱球場見，記得帶水 💧'],
+    ['小明', '今天 09:43', '', { sticker: true }],
+    ['阿凱', '今天 09:50', '分隊表我放這', { file: true }],
+  ],
+  '1002': [['阿凱', '今天 10:00', '下週日下午也想開一場，有興趣的回覆'], ['Jenny', '今天 10:02', '我可以']],
+  '1003': [['球場機器人', '昨天 12:00', '上週戰績：藍隊 21 : 18 紅隊'], ['小明', '昨天 12:04', '下週一定要贏回來']],
+};
+
+let current = '1001', mid = 1;
+function renderChannels() {
+  const ul = document.getElementById('xl-mock-channels');
+  ul.innerHTML = '';
+  for (const g of CHANNELS) {
+    ul.insertAdjacentHTML('beforeend', `<li class="containerDefault_2f9d82"><h3>${g.cat}</h3></li>`);
+    for (const [id, name, voice] of g.items) {
+      const cls = id === current ? 'modeSelected_2ea32c' : (id === '1002' ? 'modeUnread_2ea32c' : 'modeMuted_2ea32c');
+      ul.insertAdjacentHTML('beforeend',
+        `<li class="containerDefault_2f9d82"><div class="${cls}"><a class="link_2ea32c" href="/channels/1/${id}" data-list-item-id="channels___${id}"${voice ? ` aria-label="${name}（語音頻道）"` : ''}>` +
+        `<div class="iconContainer_2ea32c">#</div><div class="name_2ea32c">${name}</div></a></div></li>`);
+    }
+  }
+}
+function msgHTML(m) {
+  if (m[0] === 'sep') return `<div class="divider_c2654d hasContent_c2654d" role="separator"><span class="content_c2654d">${m[1]}</span></div>`;
+  const [user, time, text, o = {}] = m;
+  const id = mid++;
+  const head = time
+    ? `<img class="avatar_c19a55" src="${AV(USERS[user][0])}" alt=""><h3 class="header_c19a55"><span class="headerText_c19a55"><span id="message-username-${id}"><span class="username_c19a55" style="color:${USERS[user][1]}">${user}</span></span></span><span class="timestamp_c19a55"><time id="message-timestamp-${id}">${time}</time></span></h3>`
+    : '';
+  const acc = (o.img ? `<div class="imageWrapper_af017a"><a class="originalLink_af017a" href="https://cdn.discordapp.com/attachments/1001/2002/IMG_20261207_0912.jpg?ex=6761c2&is=67607a&hm=ab12cd34"></a><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 160'><rect width='300' height='160' fill='%23e67e22'/><circle cx='80' cy='70' r='30' fill='%23fff3'/><rect y='120' width='300' height='40' fill='%2327ae60'/></svg>" alt=""></div>` : '') +
+    (o.sticker ? `<div class="stickerAsset_a1b2c3"><img src="https://media.discordapp.net/stickers/1187654321098765432.webp?size=160" alt="OK 貓"></div>` : '') +
+    (o.file ? `<div class="file_b7c8d9"><a href="https://cdn.discordapp.com/attachments/1001/2003/%E9%80%B1%E5%85%AD%E5%88%86%E9%9A%8A%E8%A1%A8.xlsx">週六分隊表.xlsx</a></div>` : '') +
+    (o.reacts ? `<div class="reactions_ec6b19">${o.reacts.map(([e, n, me]) => `<div class="reaction_ec6b19${me ? ' reactionMe_ec6b19' : ''}">${e} <span class="reactionCount_ec6b19">${n}</span></div>`).join('')}</div>` : '');
+  return `<li id="chat-messages-1001-${id}" class="messageListItem__5126c"><div class="message__5126c cozyMessage__5126c ${time ? 'groupStart__5126c' : ''} ${o.mention ? 'mentioned__5126c' : ''}" role="article">` +
+    `<div class="contents_c19a55">${head}<div id="message-content-${id}" class="markup_f8f345 messageContent_c19a55">${text}</div></div>` +
+    `<div id="message-accessories-${id}" class="container_b558d0">${acc}</div></div></li>`;
+}
+function renderMessages() {
+  const name = CHANNELS.flatMap((g) => g.items).find(([id]) => id === current)[1];
+  document.getElementById('xl-mock-title').textContent = name;
+  document.getElementById('xl-mock-input').dataset.placeholder = `傳訊息到 #${name}`;
+  document.getElementById('xl-mock-ol').innerHTML =
+    `<div class="container_d667ff"><h3 class="header_d667ff">歡迎來到 #${name}！</h3><div style="color:var(--text-muted)">這是 #${name} 頻道的起點。</div></div>` +
+    (MSGS[current] || []).map(msgHTML).join('');
+  const s = document.getElementById('xl-mock-scroller');
+  s.scrollTop = s.scrollHeight;
+  document.title = `Discord | #${name} | 週末打球團`;
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('#channels a');
+  if (!a) return;
+  e.preventDefault();
+  current = a.dataset.listItemId.split('___')[1];
+  renderChannels(); renderMessages();
+});
+document.getElementById('xl-mock-input').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.shiftKey) return;
+  e.preventDefault();
+  const t = e.target.textContent.trim();
+  if (!t) return;
+  const now = new Date();
+  (MSGS[current] ||= []).push(['小明', `今天 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, t.replace(/</g, '&lt;')]);
+  e.target.textContent = '';
+  renderMessages();
+});
+renderChannels(); renderMessages();
+</script>
+<script src="extension/excel.js"></script>
+</body>
+</html>
