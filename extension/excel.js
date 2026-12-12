@@ -28,9 +28,25 @@
   const FILE_NAME = store.get('fileName', '2026_Q4_營運預算_v3.xlsx');
   const USER_INITIALS = store.get('initials', 'WC');
 
+  // Discord 載入後會整個重設 <html> 的 class（寫入 theme-dark 等），把我們的 class 洗掉。
+  // 所以我們自己記住要哪些 class，<html> 的 class 一變動就補回去。
+  const OWN = ['xl-on', 'xl-ribbon-collapsed', 'xl-boss'];
+  const want = new Set();
+  function keepClasses() {
+    for (const c of OWN) {
+      const w = want.has(c);
+      if (html.classList.contains(c) !== w) html.classList.toggle(c, w);
+    }
+  }
+  function setCls(c, on) {
+    if (on) want.add(c); else want.delete(c);
+    keepClasses();
+  }
+  new MutationObserver(keepClasses).observe(html, { attributes: true, attributeFilter: ['class'] });
+
   // 盡早套上 class，避免先閃一下原本的 Discord
-  if (store.get('on', true)) html.classList.add('xl-on');
-  if (store.get('ribbonCollapsed', false)) html.classList.add('xl-ribbon-collapsed');
+  setCls('xl-on', store.get('on', true));
+  setCls('xl-ribbon-collapsed', store.get('ribbonCollapsed', false));
 
   // ------------------------------------------------------------------
   // 小工具
@@ -216,7 +232,7 @@
   const fakeTitle = () => `${FILE_NAME} - Excel`;
 
   function applyTitle() {
-    if (!html.classList.contains('xl-on')) {
+    if (!want.has('xl-on')) {
       if (document.title !== realTitle) document.title = realTitle;
       return;
     }
@@ -226,7 +242,7 @@
     }
   }
   function applyFavicon() {
-    const on = html.classList.contains('xl-on');
+    const on = want.has('xl-on');
     document.querySelectorAll('link[rel~="icon"]').forEach((l) => {
       if (on && l.href !== FAVICON) {
         if (!l.dataset.xlOrig) l.dataset.xlOrig = l.href;
@@ -305,7 +321,7 @@
   function layoutColumnHeader() {
     const { colhdr } = els;
     const chat = document.querySelector('main[class^="chatContent_"]');
-    const on = html.classList.contains('xl-on');
+    const on = want.has('xl-on');
     if (!chat || !on) { colhdr.classList.remove('xl-show'); return; }
     const r = chat.getBoundingClientRect();
     if (r.width < 50) { colhdr.classList.remove('xl-show'); return; }
@@ -377,7 +393,7 @@
   }
 
   function onClick(e) {
-    if (!html.classList.contains('xl-on')) return;
+    if (!want.has('xl-on')) return;
     if (e.target.closest('#xl-top, #xl-bottom, #xl-colhdr')) return;
     const li = e.target.closest('li[id^="chat-messages-"]');
     if (li) selectRow(li);
@@ -526,7 +542,7 @@
   }
 
   function setBoss(on) {
-    html.classList.toggle('xl-boss', on);
+    setCls('xl-boss', on);
     if (on) {
       buildBossSheet();
       els.nameBox.firstChild.textContent = 'B5';
@@ -542,16 +558,16 @@
   // 開關
   // ------------------------------------------------------------------
   function toggleDisguise() {
-    const on = !html.classList.contains('xl-on');
-    html.classList.toggle('xl-on', on);
+    const on = !want.has('xl-on');
+    setCls('xl-on', on);
     store.set('on', on);
     applyTitle();
     applyFavicon();
     tick();
   }
   function toggleRibbon() {
-    const c = !html.classList.contains('xl-ribbon-collapsed');
-    html.classList.toggle('xl-ribbon-collapsed', c);
+    const c = !want.has('xl-ribbon-collapsed');
+    setCls('xl-ribbon-collapsed', c);
     store.set('ribbonCollapsed', c);
     requestAnimationFrame(layoutColumnHeader);
   }
@@ -572,7 +588,7 @@
     if (e.key === 'Escape' && !e.repeat) {
       const now = Date.now();
       if (now - lastEsc < 400) {
-        setBoss(!html.classList.contains('xl-boss'));
+        setBoss(!want.has('xl-boss'));
         lastEsc = 0;
       } else {
         lastEsc = now;
@@ -591,7 +607,7 @@
     updateStatus();
     // 選取的那一列被 React 換掉了就清掉
     const sel = document.querySelector('li.xl-sel[id^="chat-messages-"]');
-    if (!sel && els.formula.textContent && !html.classList.contains('xl-boss')) selectRow(null);
+    if (!sel && els.formula.textContent && !want.has('xl-boss')) selectRow(null);
   }
 
   function start() {
