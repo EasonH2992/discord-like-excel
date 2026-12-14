@@ -20,7 +20,7 @@ html.xl-on {
 
   /* ---- 欄寬：列號 | A 使用者 | B 時間 | C 之後每欄 ---- */
   --xl-g: 46px;
-  --xl-a: 200px;
+  --xl-a: 240px;
   --xl-b: 76px;
   --xl-c: 84px;
   --xl-ab: calc(var(--xl-g) + var(--xl-a) + var(--xl-b));
@@ -535,6 +535,28 @@ html.xl-on [id^="message-accessories-"] [class^="embedFull_"] {
 }
 .xl-urls a:visited { color: #954f72 !important; }
 .xl-urls .xl-sticker { color: #000; }
+
+/* 滑鼠指到圖片網址時的小預覽（像 Excel 儲存格的註解方塊） */
+#xl-peek {
+  display: none;
+  position: fixed;
+  z-index: 3000;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #a19f9d;
+  box-shadow: 2px 2px 6px rgba(0, 0, 0, .25);
+  pointer-events: none;
+}
+#xl-peek.xl-show { display: block; }
+#xl-peek img, #xl-peek video {
+  display: block;
+  max-width: 240px;
+  max-height: 180px;
+  min-width: 40px;
+  min-height: 30px;
+  object-fit: contain;
+  background: #f3f2f1;
+}
 
 /* 表情回應 → 小小的註解方塊 */
 html.xl-on [id^="message-accessories-"] [class^="reactions_"] {

@@ -224,8 +224,10 @@
     const colhdr = h('div', { id: 'xl-colhdr' });
     const boss = h('div', { id: 'xl-boss' });
 
-    document.body.append(top, colhdr, bottom, boss);
-    els = { nameBox, formula, docTitle, sheetList, dmBtn, statusCount, statusSel, colhdr, boss };
+    const peek = h('div', { id: 'xl-peek' });
+
+    document.body.append(top, colhdr, bottom, boss, peek);
+    els = { nameBox, formula, docTitle, sheetList, dmBtn, statusCount, statusSel, colhdr, boss, peek };
   }
 
   // ------------------------------------------------------------------
@@ -466,19 +468,32 @@
     return /^https?:/.test(src) ? src : '';
   }
 
+  const IMG_RE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
+
+  // 預覽用的小圖：優先用 Discord 已經載好的縮圖（media.discordapp.net），省流量
+  function thumbOf(el) {
+    if (el.tagName === 'VIDEO') {
+      return el.poster || el.currentSrc || el.getAttribute('src') || (el.querySelector('source[src]') || {}).src || '';
+    }
+    const src = el.currentSrc || el.getAttribute('src') || '';
+    return /^(https?|data|blob):/.test(src) ? src : '';
+  }
+
   function collectMedia(acc) {
     const items = [];
     const seen = new Set();
-    const add = (href, text, sticker) => {
+    const add = (href, text, sticker, thumb = '', kind = 'img') => {
       const k = href || text;
       if (!k || seen.has(k)) return;
       seen.add(k);
-      items.push({ href, text: text || cleanUrl(href), sticker });
+      // 沒抓到縮圖時，網址本身是圖片檔就直接拿來當預覽
+      if (!thumb && href && IMG_RE.test(cleanUrl(href))) thumb = href;
+      items.push({ href, text: text || cleanUrl(href), sticker, thumb, kind });
     };
     for (const el of acc.querySelectorAll('img, video')) {
       if (el.closest(MEDIA_SKIP) || el.classList.contains('emoji')) continue;
       const sticker = !!el.closest('[class*="sticker"]');
-      add(mediaUrl(el), '', sticker);
+      add(mediaUrl(el), '', sticker, thumbOf(el), el.tagName === 'VIDEO' && !el.poster ? 'video' : 'img');
     }
     // 動態貼圖（canvas / svg），拿不到網址就顯示名字
     for (const el of acc.querySelectorAll('[class*="sticker"] canvas, [class*="sticker"] svg')) {
@@ -497,7 +512,7 @@
   function convertMedia() {
     for (const acc of document.querySelectorAll('[id^="message-accessories-"]')) {
       const items = collectMedia(acc);
-      const key = items.map((x) => x.href + '|' + x.text).join('\n');
+      const key = items.map((x) => x.href + '|' + x.text + '|' + x.thumb).join('\n');
       let box = acc.querySelector(':scope > .xl-urls');
       if (!items.length) { if (box) box.remove(); continue; }
       if (box && box.dataset.key === key) continue;
@@ -505,11 +520,52 @@
       box.dataset.key = key;
       box.textContent = '';
       for (const it of items) {
+        const attrs = it.thumb ? { 'data-xl-thumb': it.thumb, 'data-xl-kind': it.kind } : {};
         box.append(it.href
-          ? h('a', { href: it.href, target: '_blank', rel: 'noreferrer noopener', title: it.href }, it.text)
-          : h('span', { class: 'xl-sticker' }, it.text));
+          ? h('a', { href: it.href, target: '_blank', rel: 'noreferrer noopener', ...(it.thumb ? attrs : { title: it.href }) }, it.text)
+          : h('span', { class: 'xl-sticker', ...attrs }, it.text));
       }
     }
+  }
+
+  // 滑鼠指到圖片網址 → 旁邊浮出小預覽
+  let peekFor = null;
+  function showPeek(a, x, y) {
+    const { peek } = els;
+    if (peekFor !== a) {
+      peekFor = a;
+      peek.textContent = '';
+      const src = a.dataset.xlThumb;
+      const media = a.dataset.xlKind === 'video'
+        ? h('video', { src, muted: '', autoplay: '', loop: '', playsinline: '' })
+        : h('img', { src, alt: '' });
+      if (media.tagName === 'VIDEO') media.muted = true;
+      media.addEventListener('error', hidePeek);
+      peek.append(media);
+    }
+    peek.classList.add('xl-show');
+    movePeek(x, y);
+  }
+  function movePeek(x, y) {
+    const { peek } = els;
+    const w = peek.offsetWidth || 250, hgt = peek.offsetHeight || 190;
+    let left = x + 16, top = y + 16;
+    if (left + w > innerWidth - 4) left = x - w - 16;
+    if (top + hgt > innerHeight - 4) top = y - hgt - 16;
+    peek.style.left = Math.max(4, left) + 'px';
+    peek.style.top = Math.max(4, top) + 'px';
+  }
+  function hidePeek() {
+    peekFor = null;
+    if (els.peek) { els.peek.classList.remove('xl-show'); els.peek.textContent = ''; }
+  }
+  function onPeekOver(e) {
+    const a = want.has('xl-on') && e.target.closest && e.target.closest('.xl-urls [data-xl-thumb]');
+    if (a) showPeek(a, e.clientX, e.clientY);
+    else if (peekFor) hidePeek();
+  }
+  function onPeekMove(e) {
+    if (peekFor) movePeek(e.clientX, e.clientY);
   }
 
   // 使用者面板藏起來了，「檔案」改成開設定（面板最後一顆按鈕是齒輪）
@@ -668,6 +724,9 @@
     window.addEventListener('resize', layoutColumnHeader);
     setInterval(layoutColumnHeader, 500);   // 側欄展開收合、成員列表開關等
     document.addEventListener('click', onClick, true);
+    document.addEventListener('mouseover', onPeekOver, true);
+    document.addEventListener('mousemove', onPeekMove, { capture: true, passive: true });
+    window.addEventListener('scroll', hidePeek, true);
     window.addEventListener('keydown', onKey, true);
   }
 
