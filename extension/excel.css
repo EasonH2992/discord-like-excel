@@ -394,7 +394,6 @@ html.xl-on li[id^="chat-messages-"] [class^="contents_"] > h3[class*="header_"] 
   overflow: visible !important;
   text-overflow: clip !important;
   max-width: none !important;
-  display: inline !important;
 }
 html.xl-on li[id^="chat-messages-"] [class^="username_"],
 html.xl-on li[id^="chat-messages-"] [id^="message-username-"] * {
@@ -403,13 +402,19 @@ html.xl-on li[id^="chat-messages-"] [id^="message-username-"] * {
   background: none !important;
   -webkit-text-fill-color: currentColor !important;
 }
-/* 名字旁邊的徽章、身份組圖示、APP 標籤 */
-html.xl-on li[id^="chat-messages-"] [class^="headerText_"] img,
-html.xl-on li[id^="chat-messages-"] [class^="headerText_"] [class*="roleIcon"],
-html.xl-on li[id^="chat-messages-"] [class^="headerText_"] [class*="chipletContainer"],
-html.xl-on li[id^="chat-messages-"] [class^="headerText_"] [class*="clanTag"],
-html.xl-on li[id^="chat-messages-"] [class^="headerText_"] [class*="nameplate"] {
+/* 名字旁邊的徽章、身份組圖示、伺服器標籤（有圖示的那個）→ 全部藏起來。
+   伺服器標籤由 JS 在名字後面補一份純文字（.xl-tag）。
+   選擇器刻意寫得比上面「名字可換行」那組更具體，才不會被蓋過。 */
+html.xl-on li[id^="chat-messages-"] [class^="contents_"] h3[class*="header_"] [class^="headerText_"] :is(
+  img, svg, [class*="roleIcon"], [class*="chiplet"], [class*="clanTag"], [class*="guildTag"], [class*="nameplate"]
+):not(.xl-tag) {
   display: none !important;
+}
+html.xl-on li[id^="chat-messages-"] .xl-tag {
+  margin-left: 6px;
+  color: var(--xl-muted) !important;
+  font: 400 13px/var(--xl-row-h) var(--xl-font-cell) !important;
+  white-space: nowrap;
 }
 html.xl-on li[id^="chat-messages-"] [class^="botTag"],
 html.xl-on li[id^="chat-messages-"] [class*=" botTag"] {

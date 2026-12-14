@@ -154,6 +154,8 @@ const CHANNELS = [
 ];
 const AV = (c) => `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23${c}'/></svg>`;
 const USERS = { 小明: ['f47b67', '#f47b67'], 阿凱: ['57f287', '#57f287'], Jenny: ['fee75c', '#fee75c'], 球場機器人: ['5865f2', '#5865f2'], '河濱球場永遠的替補_Christopher': ['eb459e', '#eb459e'] };
+// 有伺服器標籤的使用者（Discord 會在名字旁顯示「圖示 + 文字」的小標籤）
+const TAGS = { Jenny: 'BALL', 阿凱: 'MVP' };
 const DMS = [['2001', '阿凱'], ['2002', 'Jenny'], ['2003', '河濱球場永遠的替補_Christopher']];
 const MSGS = {
   '1001': [
@@ -239,7 +241,7 @@ function msgHTML(m) {
     ? `<div id="message-reply-context-${id}" class="repliedMessage_c19a55"><img class="replyAvatar_c19a55" src="${AV(USERS[o.reply[0]][0])}" alt=""><span class="username_c19a55" style="color:${USERS[o.reply[0]][1]}">@${o.reply[0]}</span><div class="repliedTextPreview_c19a55"><div class="repliedTextContent_c19a55">${o.reply[1]}</div></div></div>`
     : '';
   const head = time
-    ? `${reply}<img class="avatar_c19a55" src="${AV(USERS[user][0])}" alt=""><h3 class="header_c19a55"><span class="headerText_c19a55"><span id="message-username-${id}"><span class="username_c19a55" style="color:${USERS[user][1]}">${user}</span></span></span><span class="timestamp_c19a55"><time id="message-timestamp-${id}">${time}</time></span></h3>`
+    ? `${reply}<img class="avatar_c19a55" src="${AV(USERS[user][0])}" alt=""><h3 class="header_c19a55"><span class="headerText_c19a55"><span id="message-username-${id}"><span class="username_c19a55" style="color:${USERS[user][1]}">${user}</span></span>${TAGS[user] ? `<span class="chipletContainerInner_e8e4d1"><span class="clanTag_e8e4d1" style="display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:0 4px;border-radius:4px;background:#3f4147;font-size:12px;color:#dbdee1"><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><circle cx='6' cy='6' r='5' fill='%23f0b232'/></svg>" alt="" style="width:12px;height:12px">${TAGS[user]}</span></span>` : ''}</span><span class="timestamp_c19a55"><time id="message-timestamp-${id}">${time}</time></span></h3>`
     : '';
   const acc = (o.img ? `<div class="imageWrapper_af017a"><a class="originalLink_af017a" href="https://cdn.discordapp.com/attachments/1001/2002/IMG_20261207_0912.jpg?ex=6761c2&is=67607a&hm=ab12cd34"></a><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 160'><rect width='300' height='160' fill='%23e67e22'/><circle cx='80' cy='70' r='30' fill='%23fff3'/><rect y='120' width='300' height='40' fill='%2327ae60'/></svg>" alt=""></div>` : '') +
     (o.sticker ? `<div class="stickerAsset_a1b2c3"><img src="https://media.discordapp.net/stickers/1187654321098765432.webp?size=160" alt="OK 貓"></div>` : '') +

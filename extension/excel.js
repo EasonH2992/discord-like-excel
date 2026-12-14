@@ -639,6 +639,24 @@
     if (peekFor) movePeek();
   }
 
+  // 名字旁邊的伺服器標籤：Discord 的版本帶圖示（CSS 已藏起來），這裡補一份純文字
+  const TAG_SEL = '[class*="clanTag"], [class*="guildTag"], [class*="chipletContainer"]';
+  function plainTags() {
+    for (const ht of document.querySelectorAll('li[id^="chat-messages-"] h3[class*="header_"] [class^="headerText_"]')) {
+      // 只取最外層那個（同一個標籤可能被好幾層 class 包住）
+      const tagEl = [...ht.querySelectorAll(TAG_SEL)].find((el) => !el.parentElement.closest(TAG_SEL));
+      let text = tagEl ? tagEl.textContent.replace(/\s+/g, '').trim() : '';
+      // 標籤裡如果另外藏了一份給螢幕閱讀器的文字，會變成「BALLBALL」，砍半
+      const half = text.length / 2;
+      if (half && Number.isInteger(half) && text.slice(0, half) === text.slice(half)) text = text.slice(0, half);
+      let mine = ht.querySelector(':scope > .xl-tag');
+      if (!text) { if (mine) mine.remove(); continue; }
+      if (mine && mine.textContent === text) continue;
+      if (!mine) { mine = h('span', { class: 'xl-tag' }); ht.append(mine); }
+      mine.textContent = text;
+    }
+  }
+
   // 使用者面板藏起來了，「檔案」改成開設定（面板最後一顆按鈕是齒輪）
   function openSettings() {
     const btns = document.querySelectorAll('section[class^="panels_"] button, section[class^="panels_"] [role="button"]');
@@ -773,6 +791,7 @@
     applyTitle();
     renderSheets();
     convertMedia();
+    plainTags();
     layoutColumnHeader();
     updateStatus();
     // 選取的那一列被 React 換掉了就清掉
