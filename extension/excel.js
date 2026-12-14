@@ -264,13 +264,25 @@
   // ------------------------------------------------------------------
   // 頻道 → 工作表索引標籤
   // ------------------------------------------------------------------
+  // 頻道列表裡的項目：一般頻道是 <a href>，討論串有時不是連結，
+  // 只有 data-list-item-id="channels___<id>"，所以兩種都收。
+  const THREAD_RE = /thread/i;
   function channelLinks() {
     const scope = document.getElementById('channels') || document.querySelector('[class^="sidebar_"]');
     if (!scope) return [];
+    const firstLink = scope.querySelector('a[href^="/channels/"]');
+    const guild = (/^\/channels\/([^/]+)/.exec(location.pathname) || [])[1] ||
+      (/^\/channels\/([^/]+)/.exec(firstLink ? firstLink.getAttribute('href') : '') || [])[1] || '';
     const seen = new Set();
     const out = [];
-    for (const a of scope.querySelectorAll('a[href^="/channels/"]')) {
-      const href = a.getAttribute('href');
+    for (const el of scope.querySelectorAll('a[href^="/channels/"], [data-list-item-id^="channels___"]')) {
+      const a = el.matches('a[href]') ? el : el.querySelector('a[href^="/channels/"]') || el;
+      let href = a.getAttribute('href');
+      if (!href) {
+        const id = (el.dataset.listItemId || '').split('___')[1];
+        if (!/^\d+$/.test(id) || !guild) continue;
+        href = `/channels/${guild}/${id}`;
+      }
       if (seen.has(href)) continue;
       seen.add(href);
       const nameEl = a.querySelector('[class^="name_"], [class*="channelName"]');
@@ -282,7 +294,15 @@
       const unread = !!(item && item.querySelector('[class*="unread_"], [class*="modeUnread"]')) ||
         !!a.closest('[class*="modeUnread"]');
       const selected = !!a.closest('[class*="modeSelected"]') || a.getAttribute('aria-current') === 'page';
-      out.push({ a, href, name, unread, selected });
+      // 討論串：自己或外層的 class 帶 thread，或 aria-label 寫著討論串
+      let thread = /討論串|讨论串|thread|スレッド|스레드/i.test(a.getAttribute('aria-label') || '');
+      // 只往上找到自己那一個 <li>，免得母頻道因為外層容器帶 thread 字樣被誤判
+      const stop = a.closest('li');
+      for (let x = a; !thread && x && x !== scope; x = x.parentElement) {
+        if (THREAD_RE.test(x.getAttribute('class') || '')) thread = true;
+        if (x === stop) break;
+      }
+      out.push({ a, href, name, unread, selected, thread });
     }
     return out;
   }
@@ -361,7 +381,7 @@
     const list = channelLinks();
     const path = location.pathname;
     updateDMState(list, path);
-    const key = path + '|' + list.map((c) => c.href + c.name + c.unread + c.selected).join(',');
+    const key = path + '|' + list.map((c) => c.href + c.name + c.unread + c.selected + c.thread).join(',');
     if (key === lastSheetsKey) return;
     lastSheetsKey = key;
 
@@ -382,7 +402,8 @@
           const fresh = channelLinks().find((x) => x.href === c.href);
           (fresh ? fresh.a : c.a).click();
         },
-      }, c.name);
+      }, c.thread ? '↳ ' + c.name : c.name);
+      if (c.thread) tab.classList.add('xl-thread');
       sheetList.append(tab);
       if (active) requestAnimationFrame(() => tab.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
     }

@@ -683,20 +683,49 @@ html.xl-on ol[data-list-id="chat-messages"] [role="separator"][class*="divider"]
   padding: 0 !important;
   margin: 0 !important;
 }
-/* 「新訊息」紅線 → 綠色 */
-html.xl-on [class*="isUnread_"],
-html.xl-on [id="---new-messages-bar"] {
-  border-color: var(--xl-green) !important;
-  background: transparent !important;
+/* 「新的」未讀分隔線 → 自己佔一整列，不跟訊息疊在一起。
+   Discord 原本是高度 0 的線，「新的」小標籤用絕對定位浮在上面，
+   在我們的格線版面裡就會蓋到訊息。這裡改成一般的列，標籤放回列裡面。 */
+html.xl-on ol[data-list-id="chat-messages"] [role="separator"][class*="isUnread"],
+html.xl-on ol[data-list-id="chat-messages"] [id="---new-messages-bar"] {
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px;
+  height: var(--xl-row-h) !important;
+  min-height: var(--xl-row-h) !important;
+  margin: 0 !important;
+  padding: 0 0 0 calc(var(--xl-g) + 4px) !important;
+  border: 0 !important;
+  border-top: 2px solid var(--xl-green) !important;
+  border-bottom: 1px solid var(--xl-grid) !important;
+  background: #fff !important;
+  box-sizing: border-box !important;
+  pointer-events: none;
 }
-html.xl-on [class*="unreadPill_"],
-html.xl-on [class*="isUnread_"] [class^="unreadPill"] {
+html.xl-on ol[data-list-id="chat-messages"] [role="separator"][class*="isUnread"] [class*="unreadPill"]:not([class*="unreadPillCap"]),
+html.xl-on ol[data-list-id="chat-messages"] [id="---new-messages-bar"] [class*="unreadPill"]:not([class*="unreadPillCap"]) {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  display: inline-flex !important;
+  align-items: center;
+  height: 16px !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
   background: var(--xl-green) !important;
+  color: #fff !important;
   border-radius: 0 !important;
+  font: 600 11px/16px var(--xl-font-ui) !important;
+  text-transform: none !important;
 }
-html.xl-on [class*="isUnread_"] [class*="unreadPillCap"] {
+html.xl-on ol[data-list-id="chat-messages"] [class*="unreadPillCap"] {
   display: none !important;
 }
+
 /* 頂部「有新訊息」橫幅 / 跳到最新 */
 html.xl-on [class^="newMessagesBar_"],
 html.xl-on [class^="jumpToPresentBar_"] {
@@ -1143,6 +1172,9 @@ html.xl-ribbon-collapsed .xl-ribbon { display: none; }
   border-left: 1px solid #d2d0ce;
   border-right: 2px solid #b3b0ad;
 }
+/* 討論串的工作表：字小一點、灰一點，跟在母頻道後面 */
+.xl-sheet.xl-thread { font-size: 11.5px; color: #605e5c; padding: 0 10px; }
+.xl-sheet.xl-thread.active { color: var(--xl-green); }
 .xl-sheet.unread::after {
   content: "";
   width: 5px; height: 5px; margin-left: 6px; background: var(--xl-green); border-radius: 50%;

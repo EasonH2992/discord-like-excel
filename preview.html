@@ -55,6 +55,8 @@
   li[id^="chat-messages-"] img[class*="avatar_"] { position: absolute; left: 16px; top: 4px; width: 40px; height: 40px; border-radius: 50%; }
   li[id^="chat-messages-"] h3 { margin: 0; font-size: 16px; font-weight: 500; display: flex; gap: 8px; align-items: baseline; }
   li[id^="chat-messages-"] h3 [class^="timestamp_"] { font-size: 12px; color: var(--text-muted); }
+  [id="---new-messages-bar"] { height: 0; margin: 0 16px; border-top: 1px solid #f23f43; position: relative; }
+  [id="---new-messages-bar"] [class*="unreadPill_"] { position: absolute; right: 0; top: -9px; background: #f23f43; color: #fff; font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 0 8px 8px 0; line-height: 16px; }
   [id^="message-reply-context-"] { display: flex; align-items: center; gap: 4px; height: 22px; font-size: 14px; line-height: 1.375; color: var(--text-muted); position: relative; }
   [id^="message-reply-context-"] img { width: 16px; height: 16px; border-radius: 50%; }
   [id^="message-content-"] { color: var(--text-normal); font-size: 16px; line-height: 1.375; }
@@ -148,7 +150,8 @@
 <script>
 // ---- 假資料：頻道與訊息 ----
 const CHANNELS = [
-  { cat: '文字頻道', items: [['1001', '一般'], ['1002', '揪團'], ['1003', '比分紀錄'], ['1004', '器材交換'], ['1005', '閒聊']] },
+  // 第 4 個值 true = 討論串（Discord 的討論串項目不是 <a>，只有 data-list-item-id）
+  { cat: '文字頻道', items: [['1001', '一般'], ['1002', '揪團'], ['1009', '週日下午場', false, true], ['1003', '比分紀錄'], ['1004', '器材交換'], ['1005', '閒聊']] },
   { cat: '公告', items: [['1006', '規則'], ['1007', '場地資訊']] },
   { cat: '語音頻道', items: [['1008', '球場連線', true]] },
 ];
@@ -171,12 +174,14 @@ const MSGS = {
     ['小明', '今天 09:07', '我問一下我同事'],
     ['小明', null, '他說可以！'],
     ['阿凱', '今天 09:20', '上次的照片', { img: true }],
+    ['new'],
     ['河濱球場永遠的替補_Christopher', '今天 09:33', '我也可以當替補，缺人再叫我'],
     ['Jenny', '今天 09:41', '那就這樣定了，週六 9 點河濱球場見，記得帶水 💧'],
     ['小明', '今天 09:42', '收到，我會帶水跟毛巾', { reply: ['Jenny', '那就這樣定了，週六 9 點河濱球場見，記得帶水 💧'] }],
     ['小明', '今天 09:43', '', { sticker: true }],
     ['阿凱', '今天 09:50', '分隊表我放這', { file: true }],
   ],
+  '1009': [['阿凱', '今天 10:05', '週日下午場的討論串，報名的回 +1'], ['Jenny', '今天 10:06', '+1']],
   '1002': [['阿凱', '今天 10:00', '下週日下午也想開一場，有興趣的回覆'], ['Jenny', '今天 10:02', '我可以']],
   '1003': [['球場機器人', '昨天 12:00', '上週戰績：藍隊 21 : 18 紅隊'], ['小明', '昨天 12:04', '下週一定要贏回來']],
   '2001': [['阿凱', '今天 08:40', '欸你上次借的拍子週六記得帶'], ['小明', '今天 08:42', '好，放車上了']],
@@ -225,7 +230,14 @@ function renderChannels() {
   }
   for (const g of CHANNELS) {
     ul.insertAdjacentHTML('beforeend', `<li class="containerDefault_2f9d82"><h3>${g.cat}</h3></li>`);
-    for (const [id, name, voice] of g.items) {
+    for (const [id, name, voice, thread] of g.items) {
+      if (thread) {
+        const tcls = id === current ? 'modeSelected_2ea32c' : 'modeUnread_2ea32c';
+        ul.insertAdjacentHTML('beforeend',
+          `<li class="containerDefault_2f9d82"><div class="${tcls} threadItem_9ab2c1" style="padding-left:24px"><div class="link_2ea32c" role="link" data-list-item-id="channels___${id}" style="display:flex;gap:6px;padding:4px 8px;cursor:pointer">` +
+          `<div class="name_2ea32c">${name}</div></div></div></li>`);
+        continue;
+      }
       const cls = id === current ? 'modeSelected_2ea32c' : (id === '1002' ? 'modeUnread_2ea32c' : 'modeMuted_2ea32c');
       ul.insertAdjacentHTML('beforeend',
         `<li class="containerDefault_2f9d82"><div class="${cls}"><a class="link_2ea32c" href="/channels/1/${id}" data-list-item-id="channels___${id}"${voice ? ` aria-label="${name}（語音頻道）"` : ''}>` +
@@ -234,6 +246,7 @@ function renderChannels() {
   }
 }
 function msgHTML(m) {
+  if (m[0] === 'new') return `<div class="divider__5126c isUnread__5126c" role="separator" id="---new-messages-bar"><span class="unreadPill__5126c"><svg class="unreadPillCap__5126c" width="8" height="13"></svg>新的</span></div>`;
   if (m[0] === 'sep') return `<div class="divider_c2654d hasContent_c2654d" role="separator"><span class="content_c2654d">${m[1]}</span></div>`;
   const [user, time, text, o = {}] = m;
   const id = mid++;
@@ -288,7 +301,7 @@ document.addEventListener('click', (e) => {
     show();
     return;
   }
-  const a = e.target.closest('#channels a');
+  const a = e.target.closest('#channels a, #channels [data-list-item-id^="channels___"]');
   if (!a) return;
   e.preventDefault();
   current = a.dataset.listItemId.split('___')[1];
