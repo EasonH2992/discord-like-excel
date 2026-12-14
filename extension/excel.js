@@ -315,6 +315,33 @@
       else navigate(DM_PREFIX);
     }
   }
+  // 在伺服器時有沒有未讀私訊：
+  //  1. 伺服器列最上面（首頁按鈕和第一條分隔線之間）會冒出未讀私訊的頭像
+  //  2. 首頁按鈕上的紅色數字徽章
+  //  3. 備援：伺服器列裡指向 /channels/@me/ 的連結
+  function unreadDMCount() {
+    const home = document.querySelector('[data-list-item-id="guildsnav___home"]');
+    const nav = (home && home.closest('nav')) || document.querySelector('nav[class^="guilds_"]');
+    if (!nav) return 0;
+    const ids = new Set();
+    nav.querySelectorAll('a[href^="/channels/@me/"]').forEach((a) => ids.add(a.getAttribute('href')));
+    const sep = nav.querySelector('[class*="guildSeparator"]');
+    if (home && sep) {
+      for (const el of nav.querySelectorAll('[data-list-item-id^="guildsnav___"]')) {
+        if (el === home || home.contains(el)) continue;
+        const afterHome = home.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING;
+        const beforeSep = el.compareDocumentPosition(sep) & Node.DOCUMENT_POSITION_FOLLOWING;
+        if (afterHome && beforeSep) ids.add(el.dataset.listItemId);
+      }
+    }
+    let badge = 0;
+    if (home) {
+      const b = (home.closest('[class*="listItem"]') || home).querySelector('[class*="numberBadge"]');
+      if (b) badge = parseInt(b.textContent, 10) || 1;
+    }
+    return Math.max(ids.size, badge);
+  }
+
   function updateDMState(list, path) {
     const sel = list.find((c) => c.selected);
     inDM = path.startsWith(DM_PREFIX) || !!(sel && sel.href.startsWith(DM_PREFIX));
@@ -323,8 +350,10 @@
       lastGuildPath = m[0];
       store.set('lastGuild', lastGuildPath);
     }
+    const unread = inDM ? 0 : unreadDMCount();
     els.dmBtn.classList.toggle('active', inDM);
-    els.dmBtn.title = inDM ? '回到伺服器' : '切換到私訊';
+    els.dmBtn.classList.toggle('unread', unread > 0);
+    els.dmBtn.title = inDM ? '回到伺服器' : unread ? `切換到私訊（${unread} 則未讀）` : '切換到私訊';
   }
 
   let lastSheetsKey = '';

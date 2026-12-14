@@ -85,7 +85,9 @@
    <div class="bar_c38106">週末打球團</div>
    <div class="content_c48ade">
     <nav class="guilds_c48ade" aria-label="伺服器側邊欄">
-      <div class="blobContainer_a5ad63" data-list-item-id="guildsnav___home" style="background:#5865f2;cursor:pointer">⌂</div>
+      <div class="blobContainer_a5ad63" data-list-item-id="guildsnav___home" style="background:#5865f2;cursor:pointer;position:relative">⌂<span id="xl-mock-badge"></span></div>
+      <div id="xl-mock-dmbubbles" style="display:contents"></div>
+      <div class="guildSeparator_d0c57e" style="width:32px;height:2px;background:#35363c"></div>
       <div class="blobContainer_a5ad63" data-list-item-id="guildsnav___1" style="background:#f0b232;cursor:pointer">球</div>
       <div class="blobContainer_a5ad63" style="background:#23a55a">工</div>
       <div class="blobContainer_a5ad63" style="background:#eb459e">遊</div>
@@ -179,6 +181,29 @@ const MSGS = {
 
 // mode：'guild' 伺服器頻道 / 'dm' 私訊；各自記住上次看的那一個
 let mode = 'guild', current = '1001', lastGuild = '1001', lastDM = '2001', mid = 1;
+// 未讀私訊：伺服器列上方的頭像 + 首頁按鈕的紅色數字，跟真的 Discord 一樣
+const unreadDM = new Set(['2003']);
+function renderDMUnread() {
+  const box = document.getElementById('xl-mock-dmbubbles');
+  box.innerHTML = [...unreadDM].map((id) => {
+    const name = DMS.find(([d]) => d === id)[1];
+    return `<div class="blobContainer_a5ad63" data-list-item-id="guildsnav___${id}" data-dm="${id}" title="${name}" style="background:#${USERS[name][0]};cursor:pointer">${name[0]}</div>`;
+  }).join('');
+  document.getElementById('xl-mock-badge').innerHTML = unreadDM.size
+    ? `<span class="numberBadge_2ad2f1" style="position:absolute;right:-2px;bottom:-2px;background:#f23f43;color:#fff;font-size:11px;border-radius:8px;padding:0 5px">${unreadDM.size}</span>`
+    : '';
+}
+// 讀完所有私訊回到伺服器後，過幾秒模擬一則新私訊，方便看綠點
+let dmTimer = null;
+function scheduleNewDM() {
+  if (dmTimer || unreadDM.size || mode !== 'guild') return;
+  dmTimer = setTimeout(() => {
+    dmTimer = null;
+    MSGS['2001'].push(['阿凱', '剛剛', '週六打完要不要順便吃早餐？']);
+    unreadDM.add('2001');
+    renderDMUnread();
+  }, 4000);
+}
 function renderChannels() {
   const ul = document.getElementById('xl-mock-channels');
   ul.innerHTML = '';
@@ -234,13 +259,25 @@ function renderMessages() {
   s.scrollTop = s.scrollHeight;
   document.title = dm ? `Discord | @${name}` : `Discord | #${name} | 週末打球團`;
 }
+// 切換畫面：開到的私訊算已讀；回到伺服器時排一則新私訊
+function show() {
+  if (mode === 'dm') unreadDM.delete(current);
+  renderDMUnread(); renderChannels(); renderMessages();
+  if (mode === 'guild') scheduleNewDM();
+}
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-list-item-id^="guildsnav___"]');
+  if (g && g.dataset.dm) {
+    // 點伺服器列上的未讀私訊頭像 → 直接開那個私訊
+    mode = 'dm'; current = lastDM = g.dataset.dm;
+    show();
+    return;
+  }
   if (g) {
     // ⌂ = 私訊首頁，球 = 伺服器；跟真的 Discord 一樣回到上次看的地方
     mode = g.dataset.listItemId === 'guildsnav___home' ? 'dm' : 'guild';
     current = mode === 'dm' ? lastDM : lastGuild;
-    renderChannels(); renderMessages();
+    show();
     return;
   }
   const a = e.target.closest('#channels a');
@@ -248,7 +285,7 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   current = a.dataset.listItemId.split('___')[1];
   if (mode === 'dm') lastDM = current; else lastGuild = current;
-  renderChannels(); renderMessages();
+  show();
 });
 document.getElementById('xl-mock-input').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || e.shiftKey) return;
@@ -260,7 +297,7 @@ document.getElementById('xl-mock-input').addEventListener('keydown', (e) => {
   e.target.textContent = '';
   renderMessages();
 });
-renderChannels(); renderMessages();
+renderDMUnread(); renderChannels(); renderMessages();
 </script>
 <script src="extension/excel.js"></script>
 </body>
