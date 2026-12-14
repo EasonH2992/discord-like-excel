@@ -20,7 +20,7 @@ html.xl-on {
 
   /* ---- 欄寬：列號 | A 使用者 | B 時間 | C 之後每欄 ---- */
   --xl-g: 46px;
-  --xl-a: 132px;
+  --xl-a: 200px;
   --xl-b: 76px;
   --xl-c: 84px;
   --xl-ab: calc(var(--xl-g) + var(--xl-a) + var(--xl-b));
@@ -1060,6 +1060,11 @@ html.xl-ribbon-collapsed .xl-ribbon { display: none; }
   color: var(--xl-green);
   font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--xl-green);
+}
+/* 最前面的「私訊」索引標籤：右邊用粗一點的線跟頻道分開 */
+.xl-sheet.xl-dm {
+  border-left: 1px solid #d2d0ce;
+  border-right: 2px solid #b3b0ad;
 }
 .xl-sheet.unread::after {
   content: "";

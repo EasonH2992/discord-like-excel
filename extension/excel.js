@@ -3,6 +3,7 @@
  * 產生假的 Excel 外框（標題列、功能區、資料編輯列、欄標題、工作表索引標籤、狀態列），
  * 並把 Discord 的資訊對應上去：
  *   頻道       → 底部的工作表索引標籤
+ *   最前面的「私訊」索引標籤 → 在私訊和上次所在的伺服器頻道之間來回切換
  *   點一則訊息 → 名稱方塊顯示 C{列號}，資料編輯列顯示訊息內容
  *   圖片／影片／貼圖／附件 → 只顯示網址
  *   左側頻道列表、右側成員列表 → 藏起來
@@ -126,6 +127,7 @@
     const formula = h('div', { class: 'xl-formula-input' });
     const docTitle = h('div', { class: 'xl-doctitle' });
     const sheetList = h('div', { class: 'xl-sheetlist' });
+    const dmBtn = h('div', { class: 'xl-sheet xl-dm', title: '切換到私訊', onclick: toggleDM }, '私訊');
     const statusCount = h('span');
     const statusSel = h('span');
 
@@ -205,6 +207,7 @@
         h('div', { class: 'xl-sheetnav' },
           h('span', { onclick: () => (sheetList.scrollLeft -= 150) }, '◀'),
           h('span', { onclick: () => (sheetList.scrollLeft += 150) }, '▶')),
+        dmBtn,
         sheetList,
         h('div', { class: 'xl-addsheet', title: '新增工作表' }, '⊕'),
         h('div', { class: 'xl-hscroll' }, h('i'))),
@@ -222,7 +225,7 @@
     const boss = h('div', { id: 'xl-boss' });
 
     document.body.append(top, colhdr, bottom, boss);
-    els = { nameBox, formula, docTitle, sheetList, statusCount, statusSel, colhdr, boss };
+    els = { nameBox, formula, docTitle, sheetList, dmBtn, statusCount, statusSel, colhdr, boss };
   }
 
   // ------------------------------------------------------------------
@@ -284,10 +287,49 @@
 
   const VOICE_RE = /voice|stage|語音|语音|舞台|ボイス|ステージ|음성|스테이지/i;
 
+  // ------------------------------------------------------------------
+  // 私訊 ⇄ 伺服器
+  // ------------------------------------------------------------------
+  const DM_PREFIX = '/channels/@me';
+  const GUILD_RE = /^\/channels\/(\d+)\/\d+/;
+  let inDM = false;
+  let lastGuildPath = store.get('lastGuild', '');
+
+  function navigate(path) {
+    history.pushState(null, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+  }
+  function toggleDM() {
+    if (inDM) {
+      // 點伺服器圖示，Discord 會回到該伺服器上次看的頻道；找不到圖示才直接改網址
+      const m = GUILD_RE.exec(lastGuildPath);
+      const icon = m && document.querySelector(`[data-list-item-id="guildsnav___${m[1]}"]`);
+      if (icon) icon.click();
+      else if (lastGuildPath) navigate(lastGuildPath);
+    } else {
+      // 「首頁」按鈕會回到上次開的私訊
+      const home = document.querySelector('[data-list-item-id="guildsnav___home"]');
+      if (home) home.click();
+      else navigate(DM_PREFIX);
+    }
+  }
+  function updateDMState(list, path) {
+    const sel = list.find((c) => c.selected);
+    inDM = path.startsWith(DM_PREFIX) || !!(sel && sel.href.startsWith(DM_PREFIX));
+    const m = GUILD_RE.exec(path) || (sel && GUILD_RE.exec(sel.href));
+    if (!inDM && m && m[0] !== lastGuildPath) {
+      lastGuildPath = m[0];
+      store.set('lastGuild', lastGuildPath);
+    }
+    els.dmBtn.classList.toggle('active', inDM);
+    els.dmBtn.title = inDM ? '回到伺服器' : '切換到私訊';
+  }
+
   let lastSheetsKey = '';
   function renderSheets() {
     const list = channelLinks();
     const path = location.pathname;
+    updateDMState(list, path);
     const key = path + '|' + list.map((c) => c.href + c.name + c.unread + c.selected).join(',');
     if (key === lastSheetsKey) return;
     lastSheetsKey = key;
@@ -299,7 +341,8 @@
       return;
     }
     for (const c of list) {
-      const active = c.selected || path === c.href || path.startsWith(c.href + '/');
+      // 「好友」連結就是 /channels/@me，不能讓每個私訊網址都算它被選取
+      const active = c.selected || path === c.href || (c.href !== DM_PREFIX && path.startsWith(c.href + '/'));
       const tab = h('div', {
         class: 'xl-sheet' + (active ? ' active' : '') + (c.unread && !active ? ' unread' : ''),
         title: c.name,

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Discord | #一般 | 週末打球團</title>
+<title>Discord Excel 偽裝外觀預覽</title>
 <meta name="claude:search" content="A preview of a browser skin that makes a Discord-style chat app look like an Excel spreadsheet. Messages become numbered rows with author, time and text columns, channels become sheet tabs, and a green ribbon, formula bar and status bar frame the page. Click a message to select its cell; Alt+Shift+X toggles the original look and double Esc shows a fake budget sheet.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='8' fill='%235865f2'/></svg>">
 <!--
@@ -85,14 +85,14 @@
    <div class="bar_c38106">週末打球團</div>
    <div class="content_c48ade">
     <nav class="guilds_c48ade" aria-label="伺服器側邊欄">
-      <div class="blobContainer_a5ad63" style="background:#5865f2">⌂</div>
-      <div class="blobContainer_a5ad63" style="background:#f0b232">球</div>
+      <div class="blobContainer_a5ad63" data-list-item-id="guildsnav___home" style="background:#5865f2;cursor:pointer">⌂</div>
+      <div class="blobContainer_a5ad63" data-list-item-id="guildsnav___1" style="background:#f0b232;cursor:pointer">球</div>
       <div class="blobContainer_a5ad63" style="background:#23a55a">工</div>
       <div class="blobContainer_a5ad63" style="background:#eb459e">遊</div>
     </nav>
     <div class="sidebar_c48ade">
       <nav class="container_ee69e0">
-        <header class="header_f37cb1"><h2 class="name_f37cb1">週末打球團</h2></header>
+        <header class="header_f37cb1"><h2 class="name_f37cb1" id="xl-mock-server">週末打球團</h2></header>
         <div id="channels"><ul id="xl-mock-channels"></ul></div>
       </nav>
       <section class="panels_c48ade">
@@ -103,7 +103,7 @@
     </div>
     <div class="page_c48ade">
       <section class="title_f75fb0" aria-label="頻道標頭">
-        <span>#</span><h1 class="title_f75fb0" id="xl-mock-title">一般</h1>
+        <span id="xl-mock-hash">#</span><h1 class="title_f75fb0" id="xl-mock-title">一般</h1>
         <div class="topic_f75fb0">週六早上 9 點河濱球場，雨天改室內</div>
       </section>
       <div class="chat_f75fb0">
@@ -149,7 +149,8 @@ const CHANNELS = [
   { cat: '語音頻道', items: [['1008', '球場連線', true]] },
 ];
 const AV = (c) => `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' fill='%23${c}'/></svg>`;
-const USERS = { 小明: ['f47b67', '#f47b67'], 阿凱: ['57f287', '#57f287'], Jenny: ['fee75c', '#fee75c'], 球場機器人: ['5865f2', '#5865f2'] };
+const USERS = { 小明: ['f47b67', '#f47b67'], 阿凱: ['57f287', '#57f287'], Jenny: ['fee75c', '#fee75c'], 球場機器人: ['5865f2', '#5865f2'], '河濱球場永遠的替補_Christopher': ['eb459e', '#eb459e'] };
+const DMS = [['2001', '阿凱'], ['2002', 'Jenny'], ['2003', '河濱球場永遠的替補_Christopher']];
 const MSGS = {
   '1001': [
     ['sep', '2026年12月11日'],
@@ -164,18 +165,34 @@ const MSGS = {
     ['小明', '今天 09:07', '我問一下我同事'],
     ['小明', null, '他說可以！'],
     ['阿凱', '今天 09:20', '上次的照片', { img: true }],
+    ['河濱球場永遠的替補_Christopher', '今天 09:33', '我也可以當替補，缺人再叫我'],
     ['Jenny', '今天 09:41', '那就這樣定了，週六 9 點河濱球場見，記得帶水 💧'],
     ['小明', '今天 09:43', '', { sticker: true }],
     ['阿凱', '今天 09:50', '分隊表我放這', { file: true }],
   ],
   '1002': [['阿凱', '今天 10:00', '下週日下午也想開一場，有興趣的回覆'], ['Jenny', '今天 10:02', '我可以']],
   '1003': [['球場機器人', '昨天 12:00', '上週戰績：藍隊 21 : 18 紅隊'], ['小明', '昨天 12:04', '下週一定要贏回來']],
+  '2001': [['阿凱', '今天 08:40', '欸你上次借的拍子週六記得帶'], ['小明', '今天 08:42', '好，放車上了']],
+  '2002': [['Jenny', '昨天 22:10', '你同事叫什麼名字？我先加進名單'], ['小明', '昨天 22:15', '他叫阿哲']],
+  '2003': [['河濱球場永遠的替補_Christopher', '今天 09:35', '週六幾點到？']],
 };
 
-let current = '1001', mid = 1;
+// mode：'guild' 伺服器頻道 / 'dm' 私訊；各自記住上次看的那一個
+let mode = 'guild', current = '1001', lastGuild = '1001', lastDM = '2001', mid = 1;
 function renderChannels() {
   const ul = document.getElementById('xl-mock-channels');
   ul.innerHTML = '';
+  document.getElementById('xl-mock-server').textContent = mode === 'dm' ? '私人訊息' : '週末打球團';
+  if (mode === 'dm') {
+    ul.insertAdjacentHTML('beforeend', `<li class="containerDefault_2f9d82"><h3>私人訊息</h3></li>`);
+    for (const [id, name] of DMS) {
+      const cls = id === current ? 'modeSelected_2ea32c' : 'modeMuted_2ea32c';
+      ul.insertAdjacentHTML('beforeend',
+        `<li class="containerDefault_2f9d82"><div class="${cls}"><a class="link_2ea32c" href="/channels/@me/${id}" data-list-item-id="channels___${id}">` +
+        `<div class="iconContainer_2ea32c">@</div><div class="name_2ea32c">${name}</div></a></div></li>`);
+    }
+    return;
+  }
   for (const g of CHANNELS) {
     ul.insertAdjacentHTML('beforeend', `<li class="containerDefault_2f9d82"><h3>${g.cat}</h3></li>`);
     for (const [id, name, voice] of g.items) {
@@ -202,21 +219,35 @@ function msgHTML(m) {
     `<div id="message-accessories-${id}" class="container_b558d0">${acc}</div></div></li>`;
 }
 function renderMessages() {
-  const name = CHANNELS.flatMap((g) => g.items).find(([id]) => id === current)[1];
+  const dm = mode === 'dm';
+  const name = (dm ? DMS : CHANNELS.flatMap((g) => g.items)).find(([id]) => id === current)[1];
+  const p = dm ? '@' : '#';
+  document.getElementById('xl-mock-hash').textContent = p;
   document.getElementById('xl-mock-title').textContent = name;
-  document.getElementById('xl-mock-input').dataset.placeholder = `傳訊息到 #${name}`;
+  document.getElementById('xl-mock-input').dataset.placeholder = `傳訊息到 ${p}${name}`;
   document.getElementById('xl-mock-ol').innerHTML =
-    `<div class="container_d667ff"><h3 class="header_d667ff">歡迎來到 #${name}！</h3><div style="color:var(--text-muted)">這是 #${name} 頻道的起點。</div></div>` +
+    (dm
+      ? `<div class="container_d667ff"><h3 class="header_d667ff">${name}</h3><div style="color:var(--text-muted)">這是你與 ${name} 的私人訊息起點。</div></div>`
+      : `<div class="container_d667ff"><h3 class="header_d667ff">歡迎來到 #${name}！</h3><div style="color:var(--text-muted)">這是 #${name} 頻道的起點。</div></div>`) +
     (MSGS[current] || []).map(msgHTML).join('');
   const s = document.getElementById('xl-mock-scroller');
   s.scrollTop = s.scrollHeight;
-  document.title = `Discord | #${name} | 週末打球團`;
+  document.title = dm ? `Discord | @${name}` : `Discord | #${name} | 週末打球團`;
 }
 document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-list-item-id^="guildsnav___"]');
+  if (g) {
+    // ⌂ = 私訊首頁，球 = 伺服器；跟真的 Discord 一樣回到上次看的地方
+    mode = g.dataset.listItemId === 'guildsnav___home' ? 'dm' : 'guild';
+    current = mode === 'dm' ? lastDM : lastGuild;
+    renderChannels(); renderMessages();
+    return;
+  }
   const a = e.target.closest('#channels a');
   if (!a) return;
   e.preventDefault();
   current = a.dataset.listItemId.split('___')[1];
+  if (mode === 'dm') lastDM = current; else lastGuild = current;
   renderChannels(); renderMessages();
 });
 document.getElementById('xl-mock-input').addEventListener('keydown', (e) => {
