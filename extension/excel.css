@@ -203,7 +203,8 @@ html.xl-on section[class^="panels_"] {
   left: -10000px !important;
   top: 0 !important;
   width: 240px !important;
-  height: 4000px !important;
+  /* 夠高才會把所有頻道都渲染出來（虛擬捲動只畫看得到的範圍）；約 1700 個頻道 */
+  height: 60000px !important;
   max-height: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -1179,6 +1180,41 @@ html.xl-ribbon-collapsed .xl-ribbon { display: none; }
   content: "";
   width: 5px; height: 5px; margin-left: 6px; background: var(--xl-green); border-radius: 50%;
 }
+.xl-sheetnav .xl-allsheets { font-size: 14px; color: #605e5c; }
+/* 所有工作表清單 */
+.xl-sheetmenu {
+  display: none;
+  position: absolute;
+  left: 4px;
+  bottom: calc(100% + 2px);
+  width: 280px;
+  max-height: min(70vh, 560px);
+  background: #fff;
+  border: 1px solid #c8c6c4;
+  box-shadow: 0 6px 18px rgba(0,0,0,.18);
+  flex-direction: column;
+  font-size: 12.5px;
+  color: #252423;
+}
+.xl-sheetmenu.open { display: flex; }
+.xl-sheetmenu-title { padding: 8px 10px 6px; font-weight: 600; }
+.xl-sheetmenu input {
+  margin: 0 10px 6px; padding: 4px 6px; border: 1px solid #8a8886; border-radius: 2px;
+  font: inherit; color: inherit; background: #fff; outline: none;
+}
+.xl-sheetmenu input:focus { border-color: var(--xl-green); box-shadow: inset 0 -1px 0 var(--xl-green); }
+.xl-sheetmenu-list { overflow-y: auto; flex: 1; min-height: 0; padding-bottom: 4px; }
+.xl-sheetmenu-item {
+  padding: 4px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default;
+  display: flex; align-items: center;
+}
+.xl-sheetmenu-item:hover { background: #f3f2f1; }
+.xl-sheetmenu-item.active { background: var(--xl-green-tint); color: var(--xl-green-dark); font-weight: 600; }
+.xl-sheetmenu-item.xl-thread { padding-left: 24px; color: #605e5c; }
+.xl-sheetmenu-item.unread::after {
+  content: ""; flex: none; width: 5px; height: 5px; margin-left: 6px; background: var(--xl-green); border-radius: 50%;
+}
+.xl-sheetmenu-empty { padding: 6px 12px; color: #a19f9d; }
 .xl-addsheet {
   width: 28px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #605e5c; flex: none;
 }

@@ -127,6 +127,16 @@
     const formula = h('div', { class: 'xl-formula-input' });
     const docTitle = h('div', { class: 'xl-doctitle' });
     const sheetList = h('div', { class: 'xl-sheetlist' });
+    // 滑鼠滾輪直接左右捲動工作表索引標籤
+    sheetList.addEventListener('wheel', (e) => {
+      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!d) return;
+      e.preventDefault();
+      sheetList.style.scrollBehavior = 'auto';
+      sheetList.scrollLeft += d;
+      sheetList.style.scrollBehavior = '';
+    }, { passive: false });
+    const sheetMenu = h('div', { class: 'xl-sheetmenu' });
     const dmBtn = h('div', { class: 'xl-sheet xl-dm', title: '切換到私訊', onclick: toggleDM }, '私訊');
     const statusCount = h('span');
     const statusSel = h('span');
@@ -203,10 +213,12 @@
     );
 
     const bottom = h('div', { id: 'xl-bottom' },
+      sheetMenu,
       h('div', { class: 'xl-sheets' },
-        h('div', { class: 'xl-sheetnav' },
+        h('div', { class: 'xl-sheetnav', oncontextmenu: (e) => { e.preventDefault(); toggleSheetMenu(); } },
           h('span', { onclick: () => (sheetList.scrollLeft -= 150) }, '◀'),
-          h('span', { onclick: () => (sheetList.scrollLeft += 150) }, '▶')),
+          h('span', { onclick: () => (sheetList.scrollLeft += 150) }, '▶'),
+          h('span', { class: 'xl-allsheets', title: '所有工作表', onclick: toggleSheetMenu }, '⋯')),
         dmBtn,
         sheetList,
         h('div', { class: 'xl-addsheet', title: '新增工作表' }, '⊕'),
@@ -227,7 +239,7 @@
     const peek = h('div', { id: 'xl-peek' });
 
     document.body.append(top, colhdr, bottom, boss, peek);
-    els = { nameBox, formula, docTitle, sheetList, dmBtn, statusCount, statusSel, colhdr, boss, peek };
+    els = { nameBox, formula, docTitle, sheetList, sheetMenu, dmBtn, statusCount, statusSel, colhdr, boss, peek };
   }
 
   // ------------------------------------------------------------------
@@ -410,6 +422,59 @@
   }
 
   // ------------------------------------------------------------------
+  // 「所有工作表」清單（跟 Excel 在箭頭上按右鍵的「啟用」視窗一樣）
+  // 頻道太多、索引標籤擠不下時，從這裡搜尋／跳轉
+  // ------------------------------------------------------------------
+  function toggleSheetMenu() {
+    const { sheetMenu } = els;
+    if (sheetMenu.classList.contains('open')) { closeSheetMenu(); return; }
+    const list = channelLinks();
+    const path = location.pathname;
+    const input = h('input', { type: 'text', placeholder: '搜尋工作表…', spellcheck: 'false' });
+    const ul = h('div', { class: 'xl-sheetmenu-list' });
+    const go = (c) => {
+      closeSheetMenu();
+      const fresh = channelLinks().find((x) => x.href === c.href);
+      (fresh ? fresh.a : c.a).click();
+    };
+    const draw = () => {
+      const q = input.value.trim().toLowerCase();
+      ul.textContent = '';
+      const shown = list.filter((c) => !q || c.name.toLowerCase().includes(q));
+      for (const c of shown) {
+        const active = c.selected || path === c.href || path.startsWith(c.href + '/');
+        ul.append(h('div', {
+          class: 'xl-sheetmenu-item' + (active ? ' active' : '') + (c.unread && !active ? ' unread' : '') + (c.thread ? ' xl-thread' : ''),
+          title: c.name,
+          onclick: () => go(c),
+        }, c.thread ? '↳ ' + c.name : c.name));
+      }
+      if (!shown.length) ul.append(h('div', { class: 'xl-sheetmenu-empty' }, '找不到工作表'));
+    };
+    input.addEventListener('input', draw);
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') closeSheetMenu();
+      if (e.key === 'Enter') {
+        const q = input.value.trim().toLowerCase();
+        const hit = list.find((c) => !q || c.name.toLowerCase().includes(q));
+        if (hit) go(hit);
+      }
+    });
+    draw();
+    sheetMenu.textContent = '';
+    sheetMenu.append(h('div', { class: 'xl-sheetmenu-title' }, `啟用工作表（${list.length}）`), input, ul);
+    sheetMenu.classList.add('open');
+    input.focus();
+    const cur = ul.querySelector('.active');
+    if (cur) cur.scrollIntoView({ block: 'center' });
+  }
+  function closeSheetMenu() {
+    els.sheetMenu.classList.remove('open');
+    els.sheetMenu.textContent = '';
+  }
+
+  // ------------------------------------------------------------------
   // 欄標題（A B C…）貼齊聊天區
   // ------------------------------------------------------------------
   let colKey = '';
@@ -489,6 +554,7 @@
 
   function onClick(e) {
     if (!want.has('xl-on')) return;
+    if (els.sheetMenu && els.sheetMenu.classList.contains('open') && !e.target.closest('.xl-sheetmenu, .xl-allsheets')) closeSheetMenu();
     if (e.target.closest('#xl-top, #xl-bottom, #xl-colhdr')) return;
     const li = e.target.closest('li[id^="chat-messages-"]');
     if (li) selectRow(li);
