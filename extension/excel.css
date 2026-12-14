@@ -499,17 +499,44 @@ html.xl-on span[class*="mention"] {
   color: #0563c1 !important;
   border-radius: 0 !important;
 }
-/* 回覆的引用列 → 縮小灰字放在 C 欄 */
+/* 回覆的引用列 → 訊息上方一整列灰字，高度跟一般儲存格一樣，太長用 … 截斷 */
 html.xl-on li[id^="chat-messages-"] [id^="message-reply-context-"] {
+  display: flex !important;
+  align-items: center !important;
+  height: auto !important;
+  min-height: var(--xl-row-h) !important;
   margin: 0 !important;
-  padding: 0 !important;
-  font-size: 11px !important;
+  padding: 0 0 0 4px !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
   color: var(--xl-muted) !important;
-  height: 18px !important;
+  font: 400 12.5px/var(--xl-row-h) var(--xl-font-cell) !important;
 }
+html.xl-on li[id^="chat-messages-"] [id^="message-reply-context-"] * {
+  font-size: 12.5px !important;
+  line-height: var(--xl-row-h) !important;
+  height: auto !important;
+  max-height: none !important;
+  color: var(--xl-muted) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+html.xl-on li[id^="chat-messages-"] [id^="message-reply-context-"] > :last-child,
+html.xl-on li[id^="chat-messages-"] [id^="message-reply-context-"] [class*="repliedTextPreview"] {
+  min-width: 0;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+/* 原本彎彎的連接線不要了，改在前面加一個 ↪ */
 html.xl-on li[id^="chat-messages-"] [id^="message-reply-context-"]::before {
-  border-color: var(--xl-hdr-line) !important;
-  left: calc(var(--xl-msg) - 14px) !important;
+  content: "↪" !important;
+  position: static !important;
+  display: inline-block !important;
+  width: auto !important;
+  height: auto !important;
+  border: 0 !important;
+  margin: 0 4px 0 0 !important;
+  color: var(--xl-muted);
+  flex: none;
 }
 html.xl-on li[id^="chat-messages-"] [id^="message-reply-context-"] img {
   display: none !important;

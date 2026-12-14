@@ -55,6 +55,8 @@
   li[id^="chat-messages-"] img[class*="avatar_"] { position: absolute; left: 16px; top: 4px; width: 40px; height: 40px; border-radius: 50%; }
   li[id^="chat-messages-"] h3 { margin: 0; font-size: 16px; font-weight: 500; display: flex; gap: 8px; align-items: baseline; }
   li[id^="chat-messages-"] h3 [class^="timestamp_"] { font-size: 12px; color: var(--text-muted); }
+  [id^="message-reply-context-"] { display: flex; align-items: center; gap: 4px; height: 22px; font-size: 14px; line-height: 1.375; color: var(--text-muted); position: relative; }
+  [id^="message-reply-context-"] img { width: 16px; height: 16px; border-radius: 50%; }
   [id^="message-content-"] { color: var(--text-normal); font-size: 16px; line-height: 1.375; }
   [id^="message-accessories-"] img { max-width: 300px; border-radius: 8px; display: block; margin-top: 4px; }
   [class^="reactions_"] { display: flex; gap: 4px; margin-top: 4px; }
@@ -169,6 +171,7 @@ const MSGS = {
     ['阿凱', '今天 09:20', '上次的照片', { img: true }],
     ['河濱球場永遠的替補_Christopher', '今天 09:33', '我也可以當替補，缺人再叫我'],
     ['Jenny', '今天 09:41', '那就這樣定了，週六 9 點河濱球場見，記得帶水 💧'],
+    ['小明', '今天 09:42', '收到，我會帶水跟毛巾', { reply: ['Jenny', '那就這樣定了，週六 9 點河濱球場見，記得帶水 💧'] }],
     ['小明', '今天 09:43', '', { sticker: true }],
     ['阿凱', '今天 09:50', '分隊表我放這', { file: true }],
   ],
@@ -232,8 +235,11 @@ function msgHTML(m) {
   if (m[0] === 'sep') return `<div class="divider_c2654d hasContent_c2654d" role="separator"><span class="content_c2654d">${m[1]}</span></div>`;
   const [user, time, text, o = {}] = m;
   const id = mid++;
+  const reply = o.reply
+    ? `<div id="message-reply-context-${id}" class="repliedMessage_c19a55"><img class="replyAvatar_c19a55" src="${AV(USERS[o.reply[0]][0])}" alt=""><span class="username_c19a55" style="color:${USERS[o.reply[0]][1]}">@${o.reply[0]}</span><div class="repliedTextPreview_c19a55"><div class="repliedTextContent_c19a55">${o.reply[1]}</div></div></div>`
+    : '';
   const head = time
-    ? `<img class="avatar_c19a55" src="${AV(USERS[user][0])}" alt=""><h3 class="header_c19a55"><span class="headerText_c19a55"><span id="message-username-${id}"><span class="username_c19a55" style="color:${USERS[user][1]}">${user}</span></span></span><span class="timestamp_c19a55"><time id="message-timestamp-${id}">${time}</time></span></h3>`
+    ? `${reply}<img class="avatar_c19a55" src="${AV(USERS[user][0])}" alt=""><h3 class="header_c19a55"><span class="headerText_c19a55"><span id="message-username-${id}"><span class="username_c19a55" style="color:${USERS[user][1]}">${user}</span></span></span><span class="timestamp_c19a55"><time id="message-timestamp-${id}">${time}</time></span></h3>`
     : '';
   const acc = (o.img ? `<div class="imageWrapper_af017a"><a class="originalLink_af017a" href="https://cdn.discordapp.com/attachments/1001/2002/IMG_20261207_0912.jpg?ex=6761c2&is=67607a&hm=ab12cd34"></a><img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 160'><rect width='300' height='160' fill='%23e67e22'/><circle cx='80' cy='70' r='30' fill='%23fff3'/><rect y='120' width='300' height='40' fill='%2327ae60'/></svg>" alt=""></div>` : '') +
     (o.sticker ? `<div class="stickerAsset_a1b2c3"><img src="https://media.discordapp.net/stickers/1187654321098765432.webp?size=160" alt="OK 貓"></div>` : '') +
