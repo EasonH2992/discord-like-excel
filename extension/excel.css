@@ -20,7 +20,7 @@ html.xl-on {
 
   /* ---- 欄寬：列號 | A 使用者 | B 時間 | C 之後每欄 ---- */
   --xl-g: 46px;
-  --xl-a: 240px;
+  --xl-a: 360px;
   --xl-b: 76px;
   --xl-c: 84px;
   --xl-ab: calc(var(--xl-g) + var(--xl-a) + var(--xl-b));
@@ -550,12 +550,22 @@ html.xl-on [id^="message-accessories-"] [class^="embedFull_"] {
 #xl-peek.xl-show { display: block; }
 #xl-peek img, #xl-peek video {
   display: block;
-  max-width: 240px;
-  max-height: 180px;
-  min-width: 40px;
-  min-height: 30px;
+  max-width: min(960px, calc(100vw - 48px));
+  max-height: min(720px, calc(100vh - 48px));
   object-fit: contain;
   background: #f3f2f1;
+}
+/* 還在載入：先顯示一個小方塊，不要閃一下空白 */
+#xl-peek.xl-loading::before {
+  content: "載入中…";
+  display: block;
+  padding: 8px 12px;
+  font: 400 12px var(--xl-font-ui, sans-serif);
+  color: #605e5c;
+}
+#xl-peek.xl-loading img, #xl-peek.xl-loading video {
+  position: absolute;
+  visibility: hidden;
 }
 
 /* 表情回應 → 小小的註解方塊 */

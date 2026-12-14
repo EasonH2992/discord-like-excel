@@ -469,31 +469,54 @@
   }
 
   const IMG_RE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
+  const VID_RE = /\.(mp4|webm|mov|m4v)$/i;
 
-  // 預覽用的小圖：優先用 Discord 已經載好的縮圖（media.discordapp.net），省流量
-  function thumbOf(el) {
-    if (el.tagName === 'VIDEO') {
-      return el.poster || el.currentSrc || el.getAttribute('src') || (el.querySelector('source[src]') || {}).src || '';
-    }
-    const src = el.currentSrc || el.getAttribute('src') || '';
-    return /^(https?|data|blob):/.test(src) ? src : '';
+  // Discord 代理網址上的 width / height 是縮圖尺寸，拿掉就是原尺寸
+  function fullSize(u) {
+    try {
+      const url = new URL(u);
+      if (/discordapp\.(net|com)$/.test(url.hostname)) ['width', 'height', 'quality'].forEach((k) => url.searchParams.delete(k));
+      return url.href;
+    } catch { return u; }
+  }
+
+  // 預覽要用的網址，依序嘗試，載不到就換下一個。
+  // 原本的圖片被藏起來，Discord 不會載入它，<img> 上常常只是模糊的佔位圖，
+  // 所以先用原檔網址，data:/blob: 放最後。
+  function previewSources(el, href) {
+    const out = [];
+    const push = (u) => { if (u && !out.includes(u)) out.push(u); };
+    const clean = href ? cleanUrl(href) : '';
+    if (clean && (IMG_RE.test(clean) || VID_RE.test(clean))) push(href);
+    const src = el.tagName === 'VIDEO'
+      ? el.currentSrc || el.getAttribute('src') || (el.querySelector('source[src]') || {}).src || ''
+      : el.currentSrc || el.getAttribute('src') || '';
+    if (/^https?:/.test(src)) push(fullSize(src));
+    if (el.tagName === 'VIDEO' && el.poster) push(fullSize(el.poster));
+    if (/^(data|blob):/.test(src)) push(src);
+    return out;
+  }
+  function previewKind(el, href) {
+    if (href && VID_RE.test(cleanUrl(href))) return 'video';
+    return el.tagName === 'VIDEO' && !el.poster ? 'video' : 'img';
   }
 
   function collectMedia(acc) {
     const items = [];
     const seen = new Set();
-    const add = (href, text, sticker, thumb = '', kind = 'img') => {
+    const add = (href, text, sticker, thumbs = [], kind = 'img') => {
       const k = href || text;
       if (!k || seen.has(k)) return;
       seen.add(k);
-      // 沒抓到縮圖時，網址本身是圖片檔就直接拿來當預覽
-      if (!thumb && href && IMG_RE.test(cleanUrl(href))) thumb = href;
-      items.push({ href, text: text || cleanUrl(href), sticker, thumb, kind });
+      // 一般檔案附件：網址本身是圖片檔就拿來預覽
+      if (!thumbs.length && href && IMG_RE.test(cleanUrl(href))) thumbs = [href];
+      items.push({ href, text: text || cleanUrl(href), sticker, thumbs, kind });
     };
     for (const el of acc.querySelectorAll('img, video')) {
       if (el.closest(MEDIA_SKIP) || el.classList.contains('emoji')) continue;
       const sticker = !!el.closest('[class*="sticker"]');
-      add(mediaUrl(el), '', sticker, thumbOf(el), el.tagName === 'VIDEO' && !el.poster ? 'video' : 'img');
+      const href = mediaUrl(el);
+      add(href, '', sticker, previewSources(el, href), previewKind(el, href));
     }
     // 動態貼圖（canvas / svg），拿不到網址就顯示名字
     for (const el of acc.querySelectorAll('[class*="sticker"] canvas, [class*="sticker"] svg')) {
@@ -512,7 +535,7 @@
   function convertMedia() {
     for (const acc of document.querySelectorAll('[id^="message-accessories-"]')) {
       const items = collectMedia(acc);
-      const key = items.map((x) => x.href + '|' + x.text + '|' + x.thumb).join('\n');
+      const key = items.map((x) => x.href + '|' + x.text + '|' + x.thumbs.join(' ')).join('\n');
       let box = acc.querySelector(':scope > .xl-urls');
       if (!items.length) { if (box) box.remove(); continue; }
       if (box && box.dataset.key === key) continue;
@@ -520,52 +543,71 @@
       box.dataset.key = key;
       box.textContent = '';
       for (const it of items) {
-        const attrs = it.thumb ? { 'data-xl-thumb': it.thumb, 'data-xl-kind': it.kind } : {};
+        const has = it.thumbs.length > 0;
+        const attrs = has ? { 'data-xl-thumbs': JSON.stringify(it.thumbs), 'data-xl-kind': it.kind } : {};
         box.append(it.href
-          ? h('a', { href: it.href, target: '_blank', rel: 'noreferrer noopener', ...(it.thumb ? attrs : { title: it.href }) }, it.text)
+          ? h('a', { href: it.href, target: '_blank', rel: 'noreferrer noopener', ...(has ? attrs : { title: it.href }) }, it.text)
           : h('span', { class: 'xl-sticker', ...attrs }, it.text));
       }
     }
   }
 
-  // 滑鼠指到圖片網址 → 旁邊浮出小預覽
+  // 滑鼠指到圖片網址 → 旁邊浮出預覽
   let peekFor = null;
-  function showPeek(a, x, y) {
+  let mouseX = 0, mouseY = 0;
+  function showPeek(a) {
     const { peek } = els;
     if (peekFor !== a) {
       peekFor = a;
-      peek.textContent = '';
-      const src = a.dataset.xlThumb;
-      const media = a.dataset.xlKind === 'video'
-        ? h('video', { src, muted: '', autoplay: '', loop: '', playsinline: '' })
-        : h('img', { src, alt: '' });
-      if (media.tagName === 'VIDEO') media.muted = true;
-      media.addEventListener('error', hidePeek);
-      peek.append(media);
+      let srcs = [];
+      try { srcs = JSON.parse(a.dataset.xlThumbs || '[]'); } catch { /* 壞掉就不預覽 */ }
+      const video = a.dataset.xlKind === 'video';
+      let i = 0;
+      const tryNext = () => {
+        if (peekFor !== a) return;
+        if (i >= srcs.length) { hidePeek(); return; }
+        const src = srcs[i++];
+        const media = video
+          ? h('video', { src, autoplay: '', loop: '', playsinline: '' })
+          : h('img', { src, alt: '' });
+        if (video) media.muted = true;
+        media.addEventListener('error', tryNext, { once: true });
+        media.addEventListener(video ? 'loadeddata' : 'load', () => {
+          if (peekFor !== a) return;
+          peek.classList.remove('xl-loading');
+          movePeek();
+        }, { once: true });
+        peek.textContent = '';
+        peek.append(media);
+      };
+      peek.classList.add('xl-loading');
+      tryNext();
     }
     peek.classList.add('xl-show');
-    movePeek(x, y);
+    movePeek();
   }
-  function movePeek(x, y) {
+  function movePeek() {
     const { peek } = els;
-    const w = peek.offsetWidth || 250, hgt = peek.offsetHeight || 190;
-    let left = x + 16, top = y + 16;
-    if (left + w > innerWidth - 4) left = x - w - 16;
-    if (top + hgt > innerHeight - 4) top = y - hgt - 16;
+    const w = peek.offsetWidth, hgt = peek.offsetHeight;
+    let left = mouseX + 16, top = mouseY + 16;
+    if (left + w > innerWidth - 4) left = mouseX - w - 16;
+    if (top + hgt > innerHeight - 4) top = innerHeight - hgt - 4;
     peek.style.left = Math.max(4, left) + 'px';
     peek.style.top = Math.max(4, top) + 'px';
   }
   function hidePeek() {
     peekFor = null;
-    if (els.peek) { els.peek.classList.remove('xl-show'); els.peek.textContent = ''; }
+    if (els.peek) { els.peek.classList.remove('xl-show', 'xl-loading'); els.peek.textContent = ''; }
   }
   function onPeekOver(e) {
-    const a = want.has('xl-on') && e.target.closest && e.target.closest('.xl-urls [data-xl-thumb]');
-    if (a) showPeek(a, e.clientX, e.clientY);
+    mouseX = e.clientX; mouseY = e.clientY;
+    const a = want.has('xl-on') && e.target.closest && e.target.closest('.xl-urls [data-xl-thumbs]');
+    if (a) showPeek(a);
     else if (peekFor) hidePeek();
   }
   function onPeekMove(e) {
-    if (peekFor) movePeek(e.clientX, e.clientY);
+    mouseX = e.clientX; mouseY = e.clientY;
+    if (peekFor) movePeek();
   }
 
   // 使用者面板藏起來了，「檔案」改成開設定（面板最後一顆按鈕是齒輪）
