@@ -354,30 +354,47 @@ html.xl-on li[id^="chat-messages-"] [class^="avatar_"] {
   display: none !important;
 }
 
-/* 標頭（名字 + 時間）→ A、B 欄 */
-html.xl-on li[id^="chat-messages-"] h3[class*="header_"] {
-  position: absolute !important;
-  top: 0;
-  left: var(--xl-g);
-  width: calc(var(--xl-a) + var(--xl-b));
-  height: var(--xl-row-h);
-  display: flex !important;
-  align-items: center;
-  margin: 0 !important;
-  overflow: visible !important;
-  line-height: var(--xl-row-h) !important;
-  font: 400 14.5px/var(--xl-row-h) var(--xl-font-cell) !important;
+/* 標頭（名字 + 時間）→ A、B 欄
+   有名字的那一列把 contents 改成格線排版：A 名字 | B 時間 | 空欄 | 訊息內容。
+   名字太長會自動換行，整列跟著變高（跟 Excel 的「自動換列」一樣）。 */
+html.xl-on li[id^="chat-messages-"] [class^="contents_"]:has(> h3[class*="header_"]) {
+  display: grid !important;
+  grid-template-columns: var(--xl-a) var(--xl-b) calc(var(--xl-msg) - var(--xl-ab)) minmax(0, 1fr);
+  grid-auto-flow: row dense;
+  align-items: start;
+  /* li > div 左邊留了 --xl-msg + 4px，這裡拉回列號欄右邊 */
+  margin-left: calc(var(--xl-g) - var(--xl-msg) - 4px) !important;
 }
-html.xl-on li[id^="chat-messages-"] h3[class*="header_"] > span:first-child,
-html.xl-on li[id^="chat-messages-"] [class^="headerText_"] {
-  width: var(--xl-a);
-  flex: 0 0 var(--xl-a);
+html.xl-on li[id^="chat-messages-"] [class^="contents_"]:has(> h3[class*="header_"]) > * {
+  grid-column: 4 / 5;
+  min-width: 0;
+}
+html.xl-on li[id^="chat-messages-"] [class^="contents_"]:has(> h3[class*="header_"]) > [id^="message-content-"] {
+  padding-left: 4px !important;
+}
+html.xl-on li[id^="chat-messages-"] [class^="contents_"] > h3[class*="header_"] {
+  display: contents !important;
+}
+/* A 欄：名字，可換行 */
+html.xl-on li[id^="chat-messages-"] [class^="contents_"] > h3[class*="header_"] > span:first-child,
+html.xl-on li[id^="chat-messages-"] [class^="contents_"] > h3[class*="header_"] > [class^="headerText_"] {
+  grid-column: 1 / 2;
+  grid-row: 1;
   padding: 0 4px;
-  box-sizing: border-box;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: clip;
   margin: 0 !important;
+  box-sizing: border-box;
+  overflow: visible;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  line-height: var(--xl-row-h) !important;
+}
+html.xl-on li[id^="chat-messages-"] [class^="contents_"] > h3[class*="header_"] > span:first-child *,
+html.xl-on li[id^="chat-messages-"] [class^="contents_"] > h3[class*="header_"] > [class^="headerText_"] * {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  max-width: none !important;
+  display: inline !important;
 }
 html.xl-on li[id^="chat-messages-"] [class^="username_"],
 html.xl-on li[id^="chat-messages-"] [id^="message-username-"] * {
@@ -402,18 +419,20 @@ html.xl-on li[id^="chat-messages-"] [class*=" botTag"] {
   border-radius: 0 !important;
 }
 /* 時間 → B 欄，靠右對齊像數字 */
-html.xl-on li[id^="chat-messages-"] h3[class*="header_"] [class^="timestamp_"],
-html.xl-on li[id^="chat-messages-"] h3[class*="header_"] time {
-  width: var(--xl-b);
-  flex: 0 0 var(--xl-b);
+html.xl-on li[id^="chat-messages-"] [class^="contents_"] > h3[class*="header_"] > [class^="timestamp_"] {
+  grid-column: 2 / 3;
+  grid-row: 1;
   margin: 0 !important;
   padding: 0 4px !important;
   box-sizing: border-box;
   text-align: right;
-  color: #000 !important;
-  font: 400 13px/var(--xl-row-h) var(--xl-font-cell) !important;
   overflow: hidden;
   white-space: nowrap;
+}
+html.xl-on li[id^="chat-messages-"] h3[class*="header_"] [class^="timestamp_"],
+html.xl-on li[id^="chat-messages-"] h3[class*="header_"] time {
+  color: #000 !important;
+  font: 400 13px/var(--xl-row-h) var(--xl-font-cell) !important;
   font-variant-numeric: tabular-nums;
 }
 /* 群組內後續訊息的 hover 時間 → 也放在 B 欄 */
