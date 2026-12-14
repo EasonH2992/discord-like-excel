@@ -403,18 +403,12 @@ html.xl-on li[id^="chat-messages-"] [id^="message-username-"] * {
   -webkit-text-fill-color: currentColor !important;
 }
 /* 名字旁邊的徽章、身份組圖示、伺服器標籤（有圖示的那個）→ 全部藏起來。
-   伺服器標籤由 JS 在名字後面補一份純文字（.xl-tag）。
+   名字本身已經帶有純文字的伺服器標籤，不用另外補。
    選擇器刻意寫得比上面「名字可換行」那組更具體，才不會被蓋過。 */
 html.xl-on li[id^="chat-messages-"] [class^="contents_"] h3[class*="header_"] [class^="headerText_"] :is(
   img, svg, [class*="roleIcon"], [class*="chiplet"], [class*="clanTag"], [class*="guildTag"], [class*="nameplate"]
-):not(.xl-tag) {
+) {
   display: none !important;
-}
-html.xl-on li[id^="chat-messages-"] .xl-tag {
-  margin-left: 6px;
-  color: var(--xl-muted) !important;
-  font: 400 13px/var(--xl-row-h) var(--xl-font-cell) !important;
-  white-space: nowrap;
 }
 html.xl-on li[id^="chat-messages-"] [class^="botTag"],
 html.xl-on li[id^="chat-messages-"] [class*=" botTag"] {
